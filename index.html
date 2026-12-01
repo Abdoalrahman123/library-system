@@ -57,7 +57,7 @@
 <button onclick="show('orders')">الطلبات</button>
 <button onclick="show('inventory')">المخزن</button>
 <button onclick="show('missing')">النواقص</button>
-<button onclick="show('customers')">العملاء</button><button onclick="show('completed')">تم التسليم</button>
+<button onclick="show('customers')">العملاء</button><button onclick="show('completed')">تم التسليم</button><button class="orange" onclick="show('withdrawals')">سحب فلوس</button>
 </nav>
 
 <section id="home" class="page">
@@ -65,7 +65,7 @@
 <div class="metric">الكتب: <b id="homeBooks">0</b></div>
 <div class="metric">الطلبات: <b id="homeOrders">0</b></div>
 <div class="metric">النواقص: <b id="homeMissing">0</b></div>
-<div class="metric">المدفوع: <b id="homePaid">0.00</b></div>
+<div class="metric">المدفوع: <b id="homePaid">0.00</b></div><div class="metric">الرصيد الحالي: <b id="homeBalance">0.00</b></div>
 </div><p class="muted">كل التغييرات تُحفظ على السحابة وتظهر على الأجهزة الأخرى تلقائيًا.</p></div>
 </section>
 
@@ -103,6 +103,16 @@
 <section id="missing" class="page hidden"><div class="card"><h2>النواقص</h2><div id="missingTable"></div></div></section>
 <section id="completed" class="page hidden"><div class="card"><h2>تم التسليم</h2><p class="muted">الطلبات التي تم تسليم جميع الكتب والكميات المطلوبة فيها. يمكنك تعديل الطلب أو طباعة الفاتورة.</p><div id="completedTable"></div></div></section>
 <section id="customers" class="page hidden"><div class="card"><h2>العملاء</h2><div id="customersTable"></div></div></section>
+<section id="withdrawals" class="page hidden"><div class="card"><h2>سحب فلوس</h2>
+<div class="summary" style="margin-bottom:14px"><div class="metric">إجمالي المدفوع: <b id="withdrawPaid">0.00</b></div><div class="metric">إجمالي المسحوب: <b id="withdrawTotal">0.00</b></div><div class="metric">الرصيد الحالي: <b id="withdrawBalance">0.00</b></div></div>
+<div class="grid">
+<div class="field"><label>اتسحب كام؟</label><input id="withdrawAmount" type="number" min="0.01" step="0.01" placeholder="مثال 500"></div>
+<div class="field"><label>الغرض من السحب</label><input id="withdrawPurpose" placeholder="مثال: شراء ورق"></div>
+<div class="field"><label>السحب تم بواسطة مين؟</label><input id="withdrawBy" placeholder="اسم الشخص"></div>
+</div>
+<div class="actions" style="margin-top:10px"><button class="orange" onclick="saveWithdrawal()">تأكيد السحب</button><button class="gray" onclick="clearWithdrawalForm()">تفريغ</button></div>
+<p class="muted">السحب بيتسجل بالتاريخ والوقت، وبيخصم من الرصيد الحالي المسجل في النظام.</p>
+<div id="withdrawalsTable"></div></div></section>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js">
@@ -113,18 +123,22 @@
 const SUPABASE_URL='https://inhhbjzfuxhcuctsfcpp.supabase.co';
 const SUPABASE_KEY='sb_publishable_RPXdIaSFg6aq3rtUc_vxGA_b31xrp0X';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let books=[],orders=[],lines=[],editingId=null,suppressRefresh=false,realtimeChannel=null,refreshTimer=null;
+let books=[],orders=[],withdrawals=[],lines=[],editingId=null,suppressRefresh=false,realtimeChannel=null,refreshTimer=null;
 const el=id=>document.getElementById(id); const money=n=>(Number(n)||0).toFixed(2);
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 function setConnection(ok,msg){el('connection').textContent=msg;el('connection').className='status '+(ok?'ok':'bad')}
-function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));el(id).classList.remove('hidden');if(id==='home')renderHome();if(id==='orders')renderOrders();if(id==='inventory')renderInventory();if(id==='missing')renderMissing();if(id==='customers')renderCustomers();if(id==='completed')renderCompleted()}
+function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));el(id).classList.remove('hidden');if(id==='home')renderHome();if(id==='orders')renderOrders();if(id==='inventory')renderInventory();if(id==='missing')renderMissing();if(id==='customers')renderCustomers();if(id==='completed')renderCompleted();if(id==='withdrawals')renderWithdrawals()}
 async function loadBooks(){const {data,error}=await db.from('books').select('*').order('name');if(error)throw error;books=data||[]}
 async function loadOrders(){const {data,error}=await db.from('orders').select('id,order_no,customer_name,paid,notes,created_at,updated_at,order_items(id,book_id,quantity,unit_price,allocated,missing,delivered_qty,created_at,books(id,name,stock,price))').order('order_no',{ascending:false});if(error)throw error;orders=data||[]}
+async function loadWithdrawals(){const {data,error}=await db.from('withdrawals').select('id,amount,purpose,withdrawn_by,created_at').order('created_at',{ascending:false});if(error)throw error;withdrawals=data||[]}
+function paidTotal(){return orders.reduce((s,o)=>s+(Number(o.paid)||0),0)}
+function withdrawnTotal(){return withdrawals.reduce((s,w)=>s+(Number(w.amount)||0),0)}
+function cashBalance(){return Math.max(0,paidTotal()-withdrawnTotal())}
 function scheduleRefresh(){clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>refreshAll(),120)}
 async function refreshAll(){
   if(suppressRefresh)return;
   try{
-    await Promise.all([loadBooks(),loadOrders()]);
+    await Promise.all([loadBooks(),loadOrders(),loadWithdrawals()]);
     renderHome();
     const page=el('newOrder');
     const editorOpen=page && !page.classList.contains('hidden');
@@ -134,6 +148,7 @@ async function refreshAll(){
     renderMissing();
     renderCustomers();
     renderCompleted();
+    renderWithdrawals();
     setConnection(true,'متصل بالسحابة');
   }catch(e){
     console.error(e);
@@ -141,7 +156,7 @@ async function refreshAll(){
   }
 }
 
-function setupRealtime(){realtimeChannel=db.channel('library-live-v2').on('postgres_changes',{event:'*',schema:'public',table:'books'},scheduleRefresh).on('postgres_changes',{event:'*',schema:'public',table:'orders'},scheduleRefresh).on('postgres_changes',{event:'*',schema:'public',table:'order_items'},scheduleRefresh).on('postgres_changes',{event:'*',schema:'public',table:'payments'},scheduleRefresh).subscribe()}
+function setupRealtime(){realtimeChannel=db.channel('library-live-v2').on('postgres_changes',{event:'*',schema:'public',table:'books'},scheduleRefresh).on('postgres_changes',{event:'*',schema:'public',table:'orders'},scheduleRefresh).on('postgres_changes',{event:'*',schema:'public',table:'order_items'},scheduleRefresh).on('postgres_changes',{event:'*',schema:'public',table:'payments'},scheduleRefresh).on('postgres_changes',{event:'*',schema:'public',table:'withdrawals'},scheduleRefresh).subscribe()}
 function newOrder(){editingId=null;el('orderTitle').textContent='طلب جديد';el('saveBtn').textContent='حفظ الطلب';el('customer').value='';el('paid').value='0';el('notes').value='';el('orderNo').value='سيتم توليده تلقائيًا';lines=[{book_id:null,name:'',qty:1}];renderLines();show('newOrder')}
 function addLine(){lines.push({book_id:null,name:'',qty:1});renderLines()}
 function removeLine(i){lines.splice(i,1);if(!lines.length)lines.push({book_id:null,name:'',qty:1});renderLines()}
@@ -589,7 +604,10 @@ async function confirmCompletedReceipt(box){
 }
 
 function renderCustomers(){const map={};for(const o of orders){if(!map[o.customer_name])map[o.customer_name]={total:0,paid:0,orders:0};const f=orderFinancials(o);map[o.customer_name].total+=f.orderValue;map[o.customer_name].paid+=f.paid;map[o.customer_name].orders++}el('customersTable').innerHTML='<table><thead><tr><th>العميل</th><th>الطلبات</th><th>قيمة الطلبات</th><th>المدفوع</th><th>عليه</th><th>له</th></tr></thead><tbody>'+Object.entries(map).map(([c,x])=>'<tr><td>'+esc(c)+'</td><td>'+x.orders+'</td><td>'+money(x.total)+'</td><td>'+money(x.paid)+'</td><td>'+money(Math.max(0,x.total-x.paid))+'</td><td>'+money(Math.max(0,x.paid-x.total))+'</td></tr>').join('')+'</tbody></table>'}
-function renderHome(){el('homeBooks').textContent=books.length;el('homeOrders').textContent=orders.length;el('homeMissing').textContent=orders.reduce((s,o)=>s+(o.order_items||[]).reduce((a,i)=>a+(Number(i.missing)||0),0),0);el('homePaid').textContent=money(orders.reduce((s,o)=>s+(Number(o.paid)||0),0))}
+function renderHome(){el('homeBooks').textContent=books.length;el('homeOrders').textContent=orders.length;el('homeMissing').textContent=orders.reduce((s,o)=>s+(o.order_items||[]).reduce((a,i)=>a+(Number(i.missing)||0),0),0);el('homePaid').textContent=money(paidTotal());el('homeBalance').textContent=money(cashBalance())}
+function clearWithdrawalForm(){el('withdrawAmount').value='';el('withdrawPurpose').value='';el('withdrawBy').value=''}
+async function saveWithdrawal(){const amount=Number(el('withdrawAmount').value);const purpose=el('withdrawPurpose').value.trim();const withdrawnBy=el('withdrawBy').value.trim();const balance=cashBalance();if(!(amount>0))return alert('اكتب مبلغ سحب صحيح');if(amount>balance)return alert('المبلغ أكبر من الرصيد الحالي: '+money(balance));if(!purpose)return alert('اكتب الغرض من السحب');if(!withdrawnBy)return alert('اكتب اسم الشخص الذي قام بالسحب');try{const {error}=await db.from('withdrawals').insert({amount:Number(amount.toFixed(2)),purpose,withdrawn_by:withdrawnBy});if(error)throw error;clearWithdrawalForm();await refreshAll();alert('تم تسجيل السحب')}catch(e){alert('تعذر تسجيل السحب: '+(e.message||e))}}
+function renderWithdrawals(){const paid=paidTotal();const total=withdrawnTotal();const balance=cashBalance();if(el('withdrawPaid'))el('withdrawPaid').textContent=money(paid);if(el('withdrawTotal'))el('withdrawTotal').textContent=money(total);if(el('withdrawBalance'))el('withdrawBalance').textContent=money(balance);const box=el('withdrawalsTable');if(!box)return;if(!withdrawals.length){box.innerHTML='<p class="muted">لا توجد عمليات سحب حتى الآن.</p>';return}box.innerHTML='<table><thead><tr><th>التاريخ</th><th>المبلغ</th><th>الغرض</th><th>تم بواسطة</th></tr></thead><tbody>'+withdrawals.map(w=>'<tr><td>'+new Date(w.created_at).toLocaleString('ar-EG')+'</td><td><b>'+money(w.amount)+'</b></td><td>'+esc(w.purpose)+'</td><td>'+esc(w.withdrawn_by)+'</td></tr>').join('')+'</tbody></table>'}
 document.addEventListener('click',e=>{document.querySelectorAll('.suggest').forEach(x=>{if(!x.contains(e.target)&&!x.parentElement.contains(e.target))x.classList.add('hidden')})});
 (async()=>{try{await refreshAll();setupRealtime();show('home')}catch(e){console.error(e);setConnection(false,'تعذر الاتصال')}})();
 
