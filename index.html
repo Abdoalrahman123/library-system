@@ -685,7 +685,7 @@ function renderOrders(){
           '</div>'+
           '<div class="copy-tools">'+
             '<button type="button" class="icon-action print-action" data-item-id="'+i.id+'" onclick="markItemPrinted(this.dataset.itemId)" '+(canPrint?'':'disabled')+'>'+bookIcon('print')+'<span>اتطبع +1</span></button>'+
-            '<button type="button" class="icon-action deliver-action" data-item-id="'+i.id+'" onclick="deliverOneCopy(this.dataset.itemId)" '+(canDeliver?'':'disabled')+'>'+bookIcon('deliver')+'<span>اتسلم +1</span></button>'+
+            '<button type="button" class="icon-action deliver-action" data-item-id="'+i.id+'" onclick="deliverOneCopy(this.dataset.itemId,this)" '+(canDeliver?'':'disabled')+'>'+bookIcon('deliver')+'<span>اتسلم +1</span></button>'+
           '</div>'+
         '</div>';
       }).join('');
@@ -738,7 +738,7 @@ async function markItemPrinted(itemId){
   }
 }
 
-async function deliverOneCopy(itemId){
+async function deliverOneCopy(itemId,button){
   const item=(orders||[]).flatMap(o=>o.order_items||[]).find(x=>x.id===itemId);
   if(!item)return alert('بند الطلب غير موجود.');
   const qty=Math.max(0,Number(item.quantity)||0);
@@ -746,11 +746,13 @@ async function deliverOneCopy(itemId){
   const delivered=Math.max(0,Number(item.delivered_qty)||0);
   if(delivered>=qty)return alert('تم تسليم كل النسخ المطلوبة.');
   if(delivered>=allocated)return alert('لا توجد نسخة جاهزة للتسليم الآن.');
+  if(button)button.disabled=true;
   try{
-    const {error}=await db.rpc('set_library_delivery',{p_order_item_id:itemId,p_delivered_qty:delivered+1});
+    const {error}=await db.rpc('deliver_library_copy',{p_order_item_id:itemId});
     if(error)throw error;
     await refreshAll();
   }catch(e){
+    if(button)button.disabled=false;
     alert('تعذر تسجيل التسليم: '+(e.message||e));
   }
 }
