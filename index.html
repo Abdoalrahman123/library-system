@@ -143,6 +143,47 @@ table{min-width:700px}
 #home .metric:nth-child(5){padding:14px 30px 14px 14px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Keep book suggestions visible above the order table */
+#newOrder table{overflow:visible}
+#newOrder tbody tr:focus-within{position:relative;z-index:40}
+#newOrder td.field{position:relative}
+#newOrder td.field:focus-within{z-index:60}
+#newOrder .suggest{top:calc(100% + 5px);width:max(100%,270px);max-width:min(86vw,420px);max-height:210px;z-index:500;border:2px solid var(--c);border-radius:12px}
+#newOrder .suggest div{padding:8px 12px;line-height:1.45;white-space:normal}
+#newOrder .suggest div:hover{background:var(--soft);color:var(--deep)}
+/* Compact the work area while keeping controls easy to use */
+header{padding-top:15px;padding-bottom:48px}
+.brand{gap:18px}
+.brand-logo{height:78px}
+.brand-copy p{font-size:22px}
+.wrap{margin-top:-28px;margin-bottom:30px}
+nav{gap:6px;padding:6px;margin-bottom:16px}
+nav button{padding:7px 13px;font-size:14px}
+.card{padding:18px 20px 20px;margin-bottom:14px}
+.card h2{font-size:19px;margin-bottom:15px;padding:2px 16px}
+.grid{gap:11px}
+.field label{margin-bottom:5px}
+input{padding:8px 10px}
+button{padding:8px 14px}
+table{font-size:13px}
+th,td{padding:8px 8px}
+.summary{gap:8px}
+.metric{padding:11px 13px}
+.metric b{font-size:23px}
+#home .metric{min-height:132px}
+#home .metric b{font-size:38px}
+@media(max-width:600px){
+ header{padding-top:12px;padding-bottom:42px}
+ .brand-logo{height:62px}
+ .wrap{margin-top:-24px;margin-bottom:22px}
+ nav{margin-bottom:12px}
+ .card{padding:14px 14px 17px}
+ .card h2{font-size:17px}
+ #newOrder .suggest{width:max(100%,240px);max-width:84vw}
+ table{font-size:12px}
+ th,td{padding:7px}
+}
 </style>
 </head>
 <body data-view="home">
