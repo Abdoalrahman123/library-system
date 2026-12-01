@@ -184,6 +184,36 @@ th,td{padding:8px 8px}
  table{font-size:12px}
  th,td{padding:7px}
 }
+
+/* scale and align the dashboard icons */
+html{zoom:.9}
+#home .metric{justify-content:flex-end;padding-top:70px}
+#home .metric i{top:12px;right:14px;width:44px;height:44px}
+#home .metric i svg{width:22px;height:22px}
+#home .metric span,#home .metric b{position:relative;z-index:1}
+#home .metric span{font-size:14px;line-height:1.25;max-width:100%;overflow-wrap:anywhere}
+#home .metric b{font-size:40px;line-height:1.05;white-space:nowrap}
+#home .metric:nth-child(5){padding-top:14px}
+.bookline{padding:9px 0 11px}
+.bookline-title{margin-bottom:7px}
+.copy-counts,.copy-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:6px}
+.copy-count{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:9px;background:#f3f6fa;color:#34445f;font-size:12px;white-space:nowrap}
+.copy-count.printed{background:#fff0f6;color:#b80d5b}
+.copy-count.delivered{background:#e7f8f1;color:#087249}
+.copy-count.pending{background:#f2f4f8;color:#5a6a84}
+.book-icon{display:inline-block;width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.icon-action{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:6px 10px;font-size:12px;line-height:1.2;white-space:nowrap}
+.print-action{background:#d4075c}
+.deliver-action{background:#087c58}
+#withdrawals .summary .metric{min-width:145px}
+@media(max-width:600px){
+ #home .metric{min-height:128px;padding:66px 12px 12px}
+ #home .metric i{width:38px;height:38px;top:11px;right:11px}
+ #home .metric b{font-size:34px}
+ #home .metric:nth-child(5){padding:14px 30px 14px 14px}
+ .copy-count{font-size:11px;padding:3px 6px}
+ .icon-action{padding:6px 8px}
+}
 </style>
 </head>
 <body data-view="home">
@@ -235,7 +265,7 @@ th,td{padding:8px 8px}
 <section id="completed" class="page hidden"><div class="card"><h2>تم التسليم</h2><p class="muted">الطلبات التي تم تسليم جميع الكتب والكميات المطلوبة فيها. يمكنك تعديل الطلب أو طباعة الفاتورة.</p><div id="completedTable"></div></div></section>
 <section id="customers" class="page hidden"><div class="card"><h2>العملاء</h2><div id="customersTable"></div></div></section>
 <section id="withdrawals" class="page hidden"><div class="card"><h2>سحب فلوس</h2>
-<div class="summary" style="margin-bottom:14px"><div class="metric">إجمالي المدفوع: <b id="withdrawPaid">0.00</b></div><div class="metric">إجمالي المسحوب: <b id="withdrawTotal">0.00</b></div><div class="metric">الرصيد الحالي: <b id="withdrawBalance">0.00</b></div></div>
+<div class="summary" style="margin-bottom:14px"><div class="metric">إجمالي المدفوع: <b id="withdrawPaid">0.00</b></div><div class="metric">إجمالي المسحوب: <b id="withdrawTotal">0.00</b></div><div class="metric">المبالغ المُعادة: <b id="withdrawReturned">0.00</b></div><div class="metric">الرصيد الحالي: <b id="withdrawBalance">0.00</b></div></div>
 <div class="grid">
 <div class="field"><label>اتسحب كام؟</label><input id="withdrawAmount" type="number" min="0.01" step="0.01" placeholder="مثال 500"></div>
 <div class="field"><label>الغرض من السحب</label><input id="withdrawPurpose" placeholder="مثال: شراء ورق"></div>
@@ -260,11 +290,12 @@ const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 function setConnection(ok,msg){el('connection').textContent=msg;el('connection').className='status '+(ok?'ok':'bad')}
 function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));el(id).classList.remove('hidden');if(id==='home')renderHome();if(id==='orders')renderOrders();if(id==='inventory')renderInventory();if(id==='missing')renderMissing();if(id==='customers')renderCustomers();if(id==='completed')renderCompleted();if(id==='withdrawals')renderWithdrawals()}
 async function loadBooks(){const {data,error}=await db.from('books').select('*').order('name');if(error)throw error;books=data||[]}
-async function loadOrders(){const {data,error}=await db.from('orders').select('id,order_no,customer_name,paid,notes,created_at,updated_at,order_items(id,book_id,quantity,unit_price,allocated,missing,delivered_qty,created_at,books(id,name,stock,price))').order('order_no',{ascending:false});if(error)throw error;orders=data||[]}
+async function loadOrders(){const {data,error}=await db.from('orders').select('id,order_no,customer_name,paid,balance_returned_amount,balance_returned_at,notes,created_at,updated_at,order_items(id,book_id,quantity,unit_price,allocated,missing,printed_qty,delivered_qty,created_at,books(id,name,stock,price))').order('order_no',{ascending:false});if(error)throw error;orders=data||[]}
 async function loadWithdrawals(){const {data,error}=await db.from('withdrawals').select('id,amount,purpose,withdrawn_by,created_at').order('created_at',{ascending:false});if(error)throw error;withdrawals=data||[]}
 function paidTotal(){return orders.reduce((s,o)=>s+(Number(o.paid)||0),0)}
 function withdrawnTotal(){return withdrawals.reduce((s,w)=>s+(Number(w.amount)||0),0)}
-function cashBalance(){return Math.max(0,paidTotal()-withdrawnTotal())}
+function returnedBalanceTotal(){return orders.reduce((s,o)=>s+(Number(o.balance_returned_amount)||0),0)}
+function cashBalance(){return Math.max(0,paidTotal()-withdrawnTotal()-returnedBalanceTotal())}
 function scheduleRefresh(){clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>refreshAll(),120)}
 async function refreshAll(){
   if(suppressRefresh)return;
@@ -603,10 +634,19 @@ async function addCompletedPayment(id){
 }
 
 async function deleteOrder(id){const o=orders.find(x=>x.id===id);if(!o||!confirm('حذف الطلب #'+o.order_no+' وإرجاع الكميات المخصصة للمخزن؟'))return;try{const {error}=await db.rpc('delete_library_order',{p_order_id:id});if(error)throw error;await refreshAll()}catch(e){alert('حصل خطأ: '+e.message)}}
-function orderFinancials(o){const orderValue=(o.order_items||[]).reduce((s,i)=>s+Number(i.quantity||0)*Number(i.unit_price||0),0);const deliveredValue=(o.order_items||[]).reduce((s,i)=>s+Math.min(Number(i.delivered_qty||0),Number(i.quantity||0))*Number(i.unit_price||0),0);const paid=Number(o.paid||0);return{orderValue,deliveredValue,paid,due:Math.max(0,deliveredValue-paid),credit:Math.max(0,paid-deliveredValue),remaining:Math.max(0,orderValue-deliveredValue)}}
+function orderFinancials(o){const orderValue=(o.order_items||[]).reduce((s,i)=>s+Number(i.quantity||0)*Number(i.unit_price||0),0);const deliveredValue=(o.order_items||[]).reduce((s,i)=>s+Math.min(Number(i.delivered_qty||0),Number(i.quantity||0))*Number(i.unit_price||0),0);const paid=Number(o.paid||0);const refunded=Math.max(0,Number(o.balance_returned_amount)||0);const netPaid=Math.max(0,paid-refunded);return{orderValue,deliveredValue,paid,refunded,netPaid,due:Math.max(0,deliveredValue-netPaid),credit:Math.max(0,netPaid-deliveredValue),remaining:Math.max(0,orderValue-deliveredValue)}}
 function isOrderFullyDelivered(o){
   return (o.order_items||[]).length>0 &&
     (o.order_items||[]).every(i=>Number(i.delivered_qty||0)>=Number(i.quantity||0));
+}
+
+function bookIcon(type){
+  const paths={
+    print:'<path d="M7 8V3h10v5"/><path d="M6 17H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/><path d="M18 11h.01"/>',
+    deliver:'<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="m3.5 7.7 8.5 4.5 8.5-4.5M12 21v-8.8"/><path d="m9 14 2 2 4-4"/>',
+    pending:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+  };
+  return '<svg class="book-icon" viewBox="0 0 24 24" aria-hidden="true">'+(paths[type]||paths.pending)+'</svg>';
 }
 
 function renderOrders(){
@@ -618,33 +658,34 @@ function renderOrders(){
 
   el('ordersTable').innerHTML=
     '<table><thead><tr>'+
-      '<th>الطلب</th><th>العميل</th><th>الكتب والتسليم</th>'+
+      '<th>الطلب</th><th>العميل</th><th>الكتب والطباعة والتسليم</th>'+
       '<th>المدفوع</th><th>قيمة الطلب</th><th>قيمة المُسلَّم</th>'+
       '<th>عليه الآن</th><th>له الآن</th><th>إجراءات</th>'+
     '</tr></thead><tbody>'+
     rows.map(o=>{
       const f=orderFinancials(o);
-
       const booksHtml=(o.order_items||[]).map(i=>{
         const qty=Math.max(0,Number(i.quantity)||0);
         const allocated=Math.min(qty,Math.max(0,Number(i.allocated)||0));
         const missing=Math.max(0,Number(i.missing)||0);
+        const printed=Math.min(qty,Math.max(0,Number(i.printed_qty)||0));
         const delivered=Math.min(qty,Math.max(0,Number(i.delivered_qty)||0));
-        const canDeliver=allocated>delivered;
-
-        const madeBtn=missing>0
-          ? '<button class="orange" data-made-id="'+i.id+'" onclick="markBookMade(this.dataset.madeId)">اتعمل +1</button>'
-          : '';
+        const pending=Math.max(0,qty-delivered);
+        const canPrint=printed<qty;
+        const canDeliver=delivered<Math.min(qty,allocated);
 
         return '<div class="bookline">'+
-          '<div><b>'+esc(i.books?.name||'')+'</b> — المطلوب: <b>'+qty+
-          '</b> — متوفر للطلب: <b>'+allocated+'</b> — ناقص: <b class="'+(missing?'warn':'ok')+'">'+missing+
-          '</b></div>'+
-          '<div class="delivery-tools">'+
-            '<span class="pill">المسلّم '+delivered+'/'+qty+'</span>'+
-            madeBtn+
-            '<input type="number" min="0" max="'+allocated+'" value="'+delivered+'" id="delivery-'+i.id+'" '+(canDeliver?'':'disabled')+'>'+
-            '<button class="green" onclick="saveDelivery(\''+i.id+'\')" '+(canDeliver?'':'disabled')+'>حفظ التسليم</button>'+
+          '<div class="bookline-title"><b>'+esc(i.books?.name||'')+'</b> × '+qty+
+            (missing>0?' <span class="warn">— ناقص '+missing+'</span>':'')+
+          '</div>'+
+          '<div class="copy-counts">'+
+            '<span class="copy-count printed">'+bookIcon('print')+'<b>اتطبع</b> '+printed+'/'+qty+'</span>'+
+            '<span class="copy-count delivered">'+bookIcon('deliver')+'<b>استلم كام</b> '+delivered+'/'+qty+'</span>'+
+            '<span class="copy-count pending">'+bookIcon('pending')+'<b>لسه كام</b> '+pending+'</span>'+
+          '</div>'+
+          '<div class="copy-tools">'+
+            '<button type="button" class="icon-action print-action" data-item-id="'+i.id+'" onclick="markItemPrinted(this.dataset.itemId)" '+(canPrint?'':'disabled')+'>'+bookIcon('print')+'<span>اتطبع +1</span></button>'+
+            '<button type="button" class="icon-action deliver-action" data-item-id="'+i.id+'" onclick="deliverOneCopy(this.dataset.itemId)" '+(canDeliver?'':'disabled')+'>'+bookIcon('deliver')+'<span>اتسلم +1</span></button>'+
           '</div>'+
         '</div>';
       }).join('');
@@ -670,6 +711,48 @@ function renderOrders(){
       '</tr>';
     }).join('')+
     '</tbody></table>';
+}
+
+async function markItemPrinted(itemId){
+  const item=(orders||[]).flatMap(o=>o.order_items||[]).find(x=>x.id===itemId);
+  if(!item)return alert('بند الطلب غير موجود.');
+  const qty=Math.max(0,Number(item.quantity)||0);
+  const printed=Math.max(0,Number(item.printed_qty)||0);
+  if(printed>=qty)return alert('تم تسجيل طباعة كل النسخ المطلوبة.');
+  const bookId=item.book_id;
+  const bookName=item.books?.name||'';
+  const hadShortage=Number(item.missing)>0;
+  try{
+    const {error}=await db.rpc('mark_library_copy_printed',{p_order_item_id:itemId});
+    if(error)throw error;
+    await refreshAll();
+    const book=books.find(b=>b.id===bookId)||findBook(bookName);
+    if(hadShortage&&book&&Number(book.price||0)<=0){
+      selectInventoryBook(book.id);
+      show('inventory');
+      setTimeout(()=>{const priceInput=el('invPrice');if(priceInput){priceInput.focus();priceInput.select()}},100);
+      alert('تم تسجيل النسخة المطبوعة. أدخل سعر الكتاب في المخزن ثم اضغط حفظ / تعديل.');
+    }
+  }catch(e){
+    alert('تعذر تسجيل الطباعة: '+(e.message||e));
+  }
+}
+
+async function deliverOneCopy(itemId){
+  const item=(orders||[]).flatMap(o=>o.order_items||[]).find(x=>x.id===itemId);
+  if(!item)return alert('بند الطلب غير موجود.');
+  const qty=Math.max(0,Number(item.quantity)||0);
+  const allocated=Math.max(0,Number(item.allocated)||0);
+  const delivered=Math.max(0,Number(item.delivered_qty)||0);
+  if(delivered>=qty)return alert('تم تسليم كل النسخ المطلوبة.');
+  if(delivered>=allocated)return alert('لا توجد نسخة جاهزة للتسليم الآن.');
+  try{
+    const {error}=await db.rpc('set_library_delivery',{p_order_item_id:itemId,p_delivered_qty:delivered+1});
+    if(error)throw error;
+    await refreshAll();
+  }catch(e){
+    alert('تعذر تسجيل التسليم: '+(e.message||e));
+  }
 }
 
 async function markBookMade(itemId){
@@ -760,34 +843,35 @@ function renderCompletedResults(){
 
   target.innerHTML=
     '<table><thead><tr>'+
-    '<th>الطلب</th><th>العميل</th><th>الكتب</th>'+
-    '<th>قيمة الطلب</th><th>المدفوع</th><th>قيمة المُسلَّم</th><th>عليه الآن</th><th>له الآن</th><th>الاستلام</th><th>إجراءات</th>'+
+    '<th>الطلب</th><th>العميل</th><th>الكتب والطباعة والاستلام</th>'+
+    '<th>قيمة الطلب</th><th>المدفوع</th><th>قيمة المُسلَّم</th><th>عليه الآن</th><th>رصيد العميل</th><th>الحالة</th><th>إجراءات</th>'+
     '</tr></thead><tbody>'+
     rows.map(o=>{
       const f=orderFinancials(o);
-
       const books=(o.order_items||[]).map(i=>{
-        const qty=Number(i.quantity||0);
-        const delivered=Math.min(qty,Number(i.delivered_qty||0));
+        const qty=Math.max(0,Number(i.quantity)||0);
+        const printed=Math.min(qty,Math.max(0,Number(i.printed_qty)||0));
+        const delivered=Math.min(qty,Math.max(0,Number(i.delivered_qty)||0));
+        const pending=Math.max(0,qty-delivered);
         return '<div class="bookline">'+
-          '<div><b>'+esc(i.books?.name||'')+'</b> × '+qty+'</div>'+
-          '<div class="delivery-tools">'+
-            '<label class="receive-toggle">'+
-              '<input type="checkbox" '+(delivered>=qty?'checked':'')+
-              ' data-receive-item="'+i.id+'" '+(delivered>=qty?'':'')+
-              ' onchange="confirmCompletedReceipt(this)">'+
-              '<span>استلم العميل</span>'+
-            '</label>'+
-            '<span class="pill">المسلّم '+delivered+'/'+qty+'</span>'+
+          '<div class="bookline-title"><b>'+esc(i.books?.name||'')+'</b> × '+qty+'</div>'+
+          '<div class="copy-counts">'+
+            '<span class="copy-count printed">'+bookIcon('print')+'<b>اتطبع</b> '+printed+'/'+qty+'</span>'+
+            '<span class="copy-count delivered">'+bookIcon('deliver')+'<b>استلم كام</b> '+delivered+'/'+qty+'</span>'+
+            '<span class="copy-count pending">'+bookIcon('pending')+'<b>لسه كام</b> '+pending+'</span>'+
           '</div>'+
+          (printed<qty?'<div class="copy-tools"><button type="button" class="icon-action print-action" data-item-id="'+i.id+'" onclick="markItemPrinted(this.dataset.itemId)">'+bookIcon('print')+'<span>اتطبع +1</span></button></div>':'')+
         '</div>';
       }).join('');
 
-      const due=f.due>0
-        ? '<span class="negative">عليه '+money(f.due)+'</span>'
-        : f.credit>0
-          ? '<span class="positive">له '+money(f.credit)+'</span>'
-          : '<span class="ok">متساوي</span>';
+      const balanceStatus=f.refunded>0
+        ? '<span class="positive">أخد الباقي '+money(f.refunded)+'</span>'+
+          (f.credit>0?'<div class="muted">رصيد جديد '+money(f.credit)+'</div>':'')
+        : f.credit>0?'<span class="positive">له '+money(f.credit)+'</span>':'<span class="ok">0.00</span>';
+
+      const returnButton=f.credit>0
+        ? '<button class="orange" onclick="returnCustomerBalance(this.dataset.id)" data-id="'+o.id+'">'+(f.refunded>0?'استلم باقي جديد':'استلم الباقي')+'</button> '
+        : '';
 
       return '<tr>'+
         '<td>'+o.order_no+'</td>'+
@@ -797,11 +881,12 @@ function renderCompletedResults(){
         '<td><b>'+money(f.paid)+'</b></td>'+
         '<td>'+money(f.deliveredValue)+'</td>'+
         '<td>'+(f.due>0?'<span class="negative">عليه '+money(f.due)+'</span>':'<span class="ok">0.00</span>')+'</td>'+
-        '<td>'+(f.credit>0?'<span class="positive">له '+money(f.credit)+'</span>':'<span class="ok">0.00</span>')+'</td>'+
+        '<td>'+balanceStatus+'</td>'+
         '<td><span class="ok">تم التسليم</span></td>'+
         '<td>'+
           '<button onclick="editOrder(this.dataset.id)" data-id="'+o.id+'">تعديل</button> '+
-          (f.due>0?'<button class="green" onclick="addCompletedPayment(this.dataset.id)" data-id="'+o.id+'">تسجيل دفعة</button> ':'')+
+          (f.due>0?'<button class="green" onclick="addCompletedPayment(this.dataset.id)" data-id="'+o.id+'">دفع</button> ':'')+
+          returnButton+
           '<button class="orange" onclick="printInvoice(this.dataset.id)" data-id="'+o.id+'">طباعة</button>'+
         '</td>'+
       '</tr>';
@@ -809,35 +894,27 @@ function renderCompletedResults(){
     '</tbody></table>';
 }
 
-async function confirmCompletedReceipt(box){
-  const itemId=box.dataset.receiveItem;
-  if(!itemId)return;
-
-  const item=(orders||[]).flatMap(o=>o.order_items||[]).find(i=>i.id===itemId);
-  if(!item)return;
-
-  const qty=Math.max(0,Number(item.quantity)||0);
-
+async function returnCustomerBalance(id){
+  const order=orders.find(o=>o.id===id);
+  if(!order)return alert('الطلب غير موجود.');
+  const f=orderFinancials(order);
+  if(!(f.credit>0))return alert('لا يوجد باقي مستحق للعميل.');
+  if(!confirm('تأكيد أن العميل استلم باقي المبلغ '+money(f.credit)+' جنيه؟'))return;
   try{
-    box.disabled=true;
-    const {error}=await db.rpc('set_library_delivery',{
-      p_order_item_id:itemId,
-      p_delivered_qty:box.checked?qty:0
-    });
+    const {error}=await db.rpc('return_library_balance',{p_order_id:id});
     if(error)throw error;
     await refreshAll();
+    alert('تم تسجيل أن العميل أخد الباقي.');
   }catch(e){
-    box.checked=!box.checked;
-    box.disabled=false;
-    alert('تعذر تحديث استلام الكتاب: '+(e.message||e));
+    alert('تعذر تسجيل استلام باقي المبلغ: '+(e.message||e));
   }
 }
 
-function renderCustomers(){const map={};for(const o of orders){if(!map[o.customer_name])map[o.customer_name]={total:0,paid:0,orders:0};const f=orderFinancials(o);map[o.customer_name].total+=f.orderValue;map[o.customer_name].paid+=f.paid;map[o.customer_name].orders++}el('customersTable').innerHTML='<table><thead><tr><th>العميل</th><th>الطلبات</th><th>قيمة الطلبات</th><th>المدفوع</th><th>عليه</th><th>له</th></tr></thead><tbody>'+Object.entries(map).map(([c,x])=>'<tr><td>'+esc(c)+'</td><td>'+x.orders+'</td><td>'+money(x.total)+'</td><td>'+money(x.paid)+'</td><td>'+money(Math.max(0,x.total-x.paid))+'</td><td>'+money(Math.max(0,x.paid-x.total))+'</td></tr>').join('')+'</tbody></table>'}
+function renderCustomers(){const map={};for(const o of orders){if(!map[o.customer_name])map[o.customer_name]={total:0,paid:0,refunded:0,orders:0};const f=orderFinancials(o);map[o.customer_name].total+=f.orderValue;map[o.customer_name].paid+=f.paid;map[o.customer_name].refunded+=f.refunded;map[o.customer_name].orders++}el('customersTable').innerHTML='<table><thead><tr><th>العميل</th><th>الطلبات</th><th>قيمة الطلبات</th><th>المدفوع</th><th>المردود</th><th>عليه</th><th>له</th></tr></thead><tbody>'+Object.entries(map).map(([c,x])=>{const net=x.paid-x.refunded;return '<tr><td>'+esc(c)+'</td><td>'+x.orders+'</td><td>'+money(x.total)+'</td><td>'+money(x.paid)+'</td><td>'+money(x.refunded)+'</td><td>'+money(Math.max(0,x.total-net))+'</td><td>'+money(Math.max(0,net-x.total))+'</td></tr>'}).join('')+'</tbody></table>'}
 function renderHome(){el('homeBooks').textContent=books.length;el('homeOrders').textContent=orders.length;el('homeMissing').textContent=orders.reduce((s,o)=>s+(o.order_items||[]).reduce((a,i)=>a+(Number(i.missing)||0),0),0);el('homePaid').textContent=money(paidTotal());el('homeBalance').textContent=money(cashBalance())}
 function clearWithdrawalForm(){el('withdrawAmount').value='';el('withdrawPurpose').value='';el('withdrawBy').value=''}
 async function saveWithdrawal(){const amount=Number(el('withdrawAmount').value);const purpose=el('withdrawPurpose').value.trim();const withdrawnBy=el('withdrawBy').value.trim();const balance=cashBalance();if(!(amount>0))return alert('اكتب مبلغ سحب صحيح');if(amount>balance)return alert('المبلغ أكبر من الرصيد الحالي: '+money(balance));if(!purpose)return alert('اكتب الغرض من السحب');if(!withdrawnBy)return alert('اكتب اسم الشخص الذي قام بالسحب');try{const {error}=await db.from('withdrawals').insert({amount:Number(amount.toFixed(2)),purpose,withdrawn_by:withdrawnBy});if(error)throw error;clearWithdrawalForm();await refreshAll();alert('تم تسجيل السحب')}catch(e){alert('تعذر تسجيل السحب: '+(e.message||e))}}
-function renderWithdrawals(){const paid=paidTotal();const total=withdrawnTotal();const balance=cashBalance();if(el('withdrawPaid'))el('withdrawPaid').textContent=money(paid);if(el('withdrawTotal'))el('withdrawTotal').textContent=money(total);if(el('withdrawBalance'))el('withdrawBalance').textContent=money(balance);const box=el('withdrawalsTable');if(!box)return;if(!withdrawals.length){box.innerHTML='<p class="muted">لا توجد عمليات سحب حتى الآن.</p>';return}box.innerHTML='<table><thead><tr><th>التاريخ</th><th>المبلغ</th><th>الغرض</th><th>تم بواسطة</th></tr></thead><tbody>'+withdrawals.map(w=>'<tr><td>'+new Date(w.created_at).toLocaleString('ar-EG')+'</td><td><b>'+money(w.amount)+'</b></td><td>'+esc(w.purpose)+'</td><td>'+esc(w.withdrawn_by)+'</td></tr>').join('')+'</tbody></table>'}
+function renderWithdrawals(){const paid=paidTotal();const total=withdrawnTotal();const returned=returnedBalanceTotal();const balance=cashBalance();if(el('withdrawPaid'))el('withdrawPaid').textContent=money(paid);if(el('withdrawTotal'))el('withdrawTotal').textContent=money(total);if(el('withdrawReturned'))el('withdrawReturned').textContent=money(returned);if(el('withdrawBalance'))el('withdrawBalance').textContent=money(balance);const box=el('withdrawalsTable');if(!box)return;if(!withdrawals.length){box.innerHTML='<p class="muted">لا توجد عمليات سحب حتى الآن.</p>';return}box.innerHTML='<table><thead><tr><th>التاريخ</th><th>المبلغ</th><th>الغرض</th><th>تم بواسطة</th></tr></thead><tbody>'+withdrawals.map(w=>'<tr><td>'+new Date(w.created_at).toLocaleString('ar-EG')+'</td><td><b>'+money(w.amount)+'</b></td><td>'+esc(w.purpose)+'</td><td>'+esc(w.withdrawn_by)+'</td></tr>').join('')+'</tbody></table>'}
 document.addEventListener('click',e=>{document.querySelectorAll('.suggest').forEach(x=>{if(!x.contains(e.target)&&!x.parentElement.contains(e.target))x.classList.add('hidden')})});
 (async()=>{try{await refreshAll();setupRealtime();show('home')}catch(e){console.error(e);setConnection(false,'تعذر الاتصال')}})();
 
@@ -893,6 +970,7 @@ function printInvoice(orderId){
     '<tbody>'+rows+'</tbody></table>'+
     '<div class="totals">'+
       '<div><span>المدفوع</span><b>'+money(f.paid)+'</b></div>'+
+      (f.refunded>0?'<div><span>المبلغ المرتجع للعميل</span><b>'+money(f.refunded)+'</b></div>':'')+
       '<div><span>قيمة الطلب</span><b>'+money(f.orderValue)+'</b></div>'+
       '<div><span>قيمة المُسلَّم</span><b>'+money(f.deliveredValue)+'</b></div>'+
       '<div><span>المتبقي</span><b>'+money(f.remaining)+'</b></div>'+
