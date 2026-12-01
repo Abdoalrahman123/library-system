@@ -240,7 +240,6 @@ function bookMatches(q){
   return books.map(b=>({b,score:fuzzyBookScore(query,b.name)}))
     .filter(x=>x.score>=45)
     .sort((a,b)=>b.score-a.score)
-    .slice(0,30)
     .map(x=>x.b);
 }
 function bookForLine(l){return l.book_id?books.find(b=>b.id===l.book_id):findBook(l.name)}
