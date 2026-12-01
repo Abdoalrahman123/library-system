@@ -160,8 +160,89 @@ function setupRealtime(){realtimeChannel=db.channel('library-live-v2').on('postg
 function newOrder(){editingId=null;el('orderTitle').textContent='طلب جديد';el('saveBtn').textContent='حفظ الطلب';el('customer').value='';el('paid').value='0';el('notes').value='';el('orderNo').value='سيتم توليده تلقائيًا';lines=[{book_id:null,name:'',qty:1}];renderLines();show('newOrder')}
 function addLine(){lines.push({book_id:null,name:'',qty:1});renderLines()}
 function removeLine(i){lines.splice(i,1);if(!lines.length)lines.push({book_id:null,name:'',qty:1});renderLines()}
-function findBook(name){const n=(name||'').trim().toLowerCase();return books.find(b=>b.name.trim().toLowerCase()===n)}
-function bookMatches(q){q=(q||'').trim().toLowerCase();if(!q)return[];return books.filter(b=>b.name.toLowerCase().includes(q)).slice(0,20)}
+function searchNormalize(value){
+  return String(value||'')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\\u0300-\\u036f]/g,'')
+    .replace(/[إأآا]/g,'ا')
+    .replace(/ى/g,'ي')
+    .replace(/ة/g,'ه')
+    .replace(/ؤ/g,'و')
+    .replace(/ئ/g,'ي')
+    .replace(/ـ/g,'')
+    .replace(/[^\\u0600-\\u06ff\\u0000-\\u007f0-9]+/g,' ')
+    .replace(/\\s+/g,' ')
+    .trim();
+}
+function levenshtein(a,b){
+  a=searchNormalize(a); b=searchNormalize(b);
+  if(a===b)return 0;
+  if(!a)return b.length;
+  if(!b)return a.length;
+  const prev=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){
+    let cur=[i];
+    for(let j=1;j<=b.length;j++){
+      cur[j]=Math.min(
+        cur[j-1]+1,
+        prev[j]+1,
+        prev[j-1]+(a[i-1]===b[j-1]?0:1)
+      );
+    }
+    for(let j=0;j<=b.length;j++)prev[j]=cur[j];
+  }
+  return prev[b.length];
+}
+function fuzzyTokenMatch(queryToken,nameToken){
+  const q=searchNormalize(queryToken), n=searchNormalize(nameToken);
+  if(!q||!n)return false;
+  if(n.includes(q)||q.includes(n))return true;
+  const maxDistance=q.length<=3?1:q.length<=6?2:3;
+  return levenshtein(q,n)<=maxDistance;
+}
+function fuzzyBookScore(query,name){
+  const qTokens=searchNormalize(query).split(' ').filter(Boolean);
+  const nTokens=searchNormalize(name).split(' ').filter(Boolean);
+  if(!qTokens.length||!nTokens.length)return -1;
+
+  let matched=0, distanceTotal=0;
+  for(const qt of qTokens){
+    let best=Infinity;
+    for(const nt of nTokens){
+      const d=levenshtein(qt,nt);
+      if(fuzzyTokenMatch(qt,nt))best=Math.min(best,d);
+    }
+    if(best!==Infinity){
+      matched++;
+      distanceTotal+=best;
+    }
+  }
+
+  if(matched===0)return -1;
+  const coverage=matched/qTokens.length;
+  const exactPhrase=searchNormalize(name).includes(searchNormalize(query));
+  return (coverage*100) + (exactPhrase?30:0) - distanceTotal*2;
+}
+function findBook(name){
+  const n=searchNormalize(name);
+  return books.find(b=>searchNormalize(b.name)===n);
+}
+function bestBookMatch(q){
+  const ranked=books.map(b=>({b,score:fuzzyBookScore(q,b.name)}))
+    .filter(x=>x.score>=75)
+    .sort((a,b)=>b.score-a.score);
+  return ranked[0]?.b||null;
+}
+function bookMatches(q){
+  const query=String(q||'').trim();
+  if(!query)return[];
+  return books.map(b=>({b,score:fuzzyBookScore(query,b.name)}))
+    .filter(x=>x.score>=45)
+    .sort((a,b)=>b.score-a.score)
+    .slice(0,30)
+    .map(x=>x.b);
+}
 function bookForLine(l){return l.book_id?books.find(b=>b.id===l.book_id):findBook(l.name)}
 function lineBook(i,v){
   if(!lines[i])return;
@@ -209,7 +290,7 @@ async function commitMissingLine(i){
     parseInt(lines[i]?.qty,10)||1
   );
 
-  const existing=findBook(text);
+  const existing=findBook(text)||bestBookMatch(text);
   if(existing){
     lines[i].book_id=existing.id;
     lines[i].name=existing.name;
