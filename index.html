@@ -614,7 +614,6 @@ async function saveOrder(){
 }
 
 function editOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;editingId=id;el('orderTitle').textContent='تعديل الطلب #'+o.order_no;el('saveBtn').textContent='حفظ التعديل';el('customer').value=o.customer_name||'';el('paid').value=o.paid||0;el('notes').value=o.notes||'';el('orderNo').value=o.order_no;lines=(o.order_items||[]).map(i=>({book_id:i.book_id,name:i.books?.name||'',qty:Math.max(1,parseInt(i.quantity,10)||1)}));renderLines();show('newOrder')}
-
 async function addPayment(id){const amount=Number(prompt('قيمة الدفعة الجديدة؟','0'));if(!(amount>0))return;try{const {error}=await db.rpc('add_library_payment',{p_order_id:id,p_amount:amount});if(error)throw error;await refreshAll()}catch(e){alert('حصل خطأ: '+e.message)}}
 async function addCompletedPayment(id){
   const order=orders.find(o=>o.id===id);
