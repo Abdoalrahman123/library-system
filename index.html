@@ -636,10 +636,14 @@ async function addCompletedPayment(id){
 async function deleteOrder(id){const o=orders.find(x=>x.id===id);if(!o||!confirm('حذف الطلب #'+o.order_no+' وإرجاع الكميات المخصصة للمخزن؟'))return;try{const {error}=await db.rpc('delete_library_order',{p_order_id:id});if(error)throw error;await refreshAll()}catch(e){alert('حصل خطأ: '+e.message)}}
 function orderFinancials(o){const orderValue=(o.order_items||[]).reduce((s,i)=>s+Number(i.quantity||0)*Number(i.unit_price||0),0);const deliveredValue=(o.order_items||[]).reduce((s,i)=>s+Math.min(Number(i.delivered_qty||0),Number(i.quantity||0))*Number(i.unit_price||0),0);const paid=Number(o.paid||0);const refunded=Math.max(0,Number(o.balance_returned_amount)||0);const netPaid=Math.max(0,paid-refunded);return{orderValue,deliveredValue,paid,refunded,netPaid,due:Math.max(0,deliveredValue-netPaid),credit:Math.max(0,netPaid-deliveredValue),remaining:Math.max(0,orderValue-deliveredValue)}}
 function isOrderFullyDelivered(o){
-  return (o.order_items||[]).length>0 &&
-    (o.order_items||[]).every(i=>Number(i.delivered_qty||0)>=Number(i.quantity||0));
+  const items=o.order_items||[];
+  return items.length>0 && items.every(i=>{
+    const quantity=Math.max(0,Number(i.quantity)||0);
+    const allocated=Math.max(0,Number(i.allocated)||0);
+    const delivered=Math.max(0,Number(i.delivered_qty)||0);
+    return quantity>0 && allocated>=quantity && delivered>=quantity;
+  });
 }
-
 function bookIcon(type){
   const paths={
     print:'<path d="M7 8V3h10v5"/><path d="M6 17H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/><path d="M18 11h.01"/>',
