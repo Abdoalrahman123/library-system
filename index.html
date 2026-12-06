@@ -260,11 +260,12 @@ const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 function setConnection(ok,msg){el('connection').textContent=msg;el('connection').className='status '+(ok?'ok':'bad')}
 function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));el(id).classList.remove('hidden');if(id==='home')renderHome();if(id==='orders')renderOrders();if(id==='inventory')renderInventory();if(id==='missing')renderMissing();if(id==='customers')renderCustomers();if(id==='completed')renderCompleted();if(id==='withdrawals')renderWithdrawals()}
 async function loadBooks(){const {data,error}=await db.from('books').select('*').order('name');if(error)throw error;books=data||[]}
-async function loadOrders(){const {data,error}=await db.from('orders').select('id,order_no,customer_name,paid,notes,created_at,updated_at,order_items(id,book_id,quantity,unit_price,allocated,missing,delivered_qty,created_at,books(id,name,stock,price))').order('order_no',{ascending:false});if(error)throw error;orders=data||[]}
+async function loadOrders(){const {data,error}=await db.from('orders').select('id,order_no,customer_name,paid,notes,balance_returned_amount,balance_returned_at,created_at,updated_at,order_items(id,book_id,quantity,unit_price,allocated,missing,delivered_qty,printed_qty,created_at,books(id,name,stock,price))').order('order_no',{ascending:false});if(error)throw error;orders=data||[]}
 async function loadWithdrawals(){const {data,error}=await db.from('withdrawals').select('id,amount,purpose,withdrawn_by,created_at').order('created_at',{ascending:false});if(error)throw error;withdrawals=data||[]}
 function paidTotal(){return orders.reduce((s,o)=>s+(Number(o.paid)||0),0)}
+function returnedTotal(){return orders.reduce((s,o)=>s+(Number(o.balance_returned_amount)||0),0)}
 function withdrawnTotal(){return withdrawals.reduce((s,w)=>s+(Number(w.amount)||0),0)}
-function cashBalance(){return Math.max(0,paidTotal()-withdrawnTotal())}
+function cashBalance(){return Math.max(0,paidTotal()-returnedTotal()-withdrawnTotal())}
 function scheduleRefresh(){clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>refreshAll(),120)}
 async function refreshAll(){
   if(suppressRefresh)return;
@@ -542,7 +543,7 @@ function mergedDraft(){
   return [...map.values()];
 }
 
-async function ensureBook(name){const existing=findBook(name);if(existing)return existing;const {data,error}=await db.from('books').insert({name:name.trim(),stock:0,price:0}).select().single();if(error){const retry=findBook(name);if(retry)return retry;throw error}books.push(data);return data}
+async function ensureBook(name){const existing=findBook(name);if(existing)return existing;const {data,error}=await db.rpc('save_library_book',{p_book_id:null,p_name:name.trim(),p_stock:0,p_price:0});if(error)throw error;await loadBooks();const created=books.find(b=>searchNormalize(b.name)===searchNormalize(name));if(!created)throw new Error('تعذر إنشاء الكتاب');return created}
 async function saveOrder(){
   const customer=el('customer').value.trim();
   const draft=mergedDraft();
@@ -603,7 +604,7 @@ async function addCompletedPayment(id){
 }
 
 async function deleteOrder(id){const o=orders.find(x=>x.id===id);if(!o||!confirm('حذف الطلب #'+o.order_no+' وإرجاع الكميات المخصصة للمخزن؟'))return;try{const {error}=await db.rpc('delete_library_order',{p_order_id:id});if(error)throw error;await refreshAll()}catch(e){alert('حصل خطأ: '+e.message)}}
-function orderFinancials(o){const orderValue=(o.order_items||[]).reduce((s,i)=>s+Number(i.quantity||0)*Number(i.unit_price||0),0);const deliveredValue=(o.order_items||[]).reduce((s,i)=>s+Math.min(Number(i.delivered_qty||0),Number(i.quantity||0))*Number(i.unit_price||0),0);const paid=Number(o.paid||0);return{orderValue,deliveredValue,paid,due:Math.max(0,deliveredValue-paid),credit:Math.max(0,paid-deliveredValue),remaining:Math.max(0,orderValue-deliveredValue)}}
+function orderFinancials(o){const orderValue=(o.order_items||[]).reduce((s,i)=>s+Number(i.quantity||0)*Number(i.unit_price||0),0);const deliveredValue=(o.order_items||[]).reduce((s,i)=>s+Math.min(Number(i.delivered_qty||0),Number(i.quantity||0))*Number(i.unit_price||0),0);const paid=Number(o.paid||0);const returned=Number(o.balance_returned_amount||0);const netPaid=Math.max(0,paid-returned);return{orderValue,deliveredValue,paid,returned,netPaid,due:Math.max(0,deliveredValue-netPaid),credit:Math.max(0,netPaid-deliveredValue),remaining:Math.max(0,orderValue-deliveredValue)}}
 function isOrderFullyDelivered(o){
   return (o.order_items||[]).length>0 &&
     (o.order_items||[]).every(i=>Number(i.delivered_qty||0)>=Number(i.quantity||0));
@@ -803,11 +804,14 @@ function renderCompletedResults(){
           '<button onclick="editOrder(this.dataset.id)" data-id="'+o.id+'">تعديل</button> '+
           (f.due>0?'<button class="green" onclick="addCompletedPayment(this.dataset.id)" data-id="'+o.id+'">تسجيل دفعة</button> ':'')+
           '<button class="orange" onclick="printInvoice(this.dataset.id)" data-id="'+o.id+'">طباعة</button>'+
+          (f.credit>0?'<button class="green" onclick="returnCustomerBalance(this.dataset.id)" data-id="'+o.id+'">رد الرصيد</button> ':'')'+
         '</td>'+
       '</tr>';
     }).join('')+
     '</tbody></table>';
 }
+
+async function returnCustomerBalance(id){const order=orders.find(o=>o.id===id);if(!order)return alert('الطلب غير موجود.');const f=orderFinancials(order);if(!(f.credit>0))return alert('لا يوجد رصيد مستحق للعميل.');if(!confirm('رد مبلغ '+money(f.credit)+' جنيه للعميل؟'))return;try{const {data,error}=await db.rpc('return_library_balance',{p_order_id:id});if(error)throw error;await refreshAll();alert('تم رد '+money(data?.returned_now||f.credit)+' جنيه للعميل.')}catch(e){alert('تعذر رد الرصيد: '+(e.message||e))}}
 
 async function confirmCompletedReceipt(box){
   const itemId=box.dataset.receiveItem;
@@ -836,7 +840,7 @@ async function confirmCompletedReceipt(box){
 function renderCustomers(){const map={};for(const o of orders){if(!map[o.customer_name])map[o.customer_name]={total:0,paid:0,orders:0};const f=orderFinancials(o);map[o.customer_name].total+=f.orderValue;map[o.customer_name].paid+=f.paid;map[o.customer_name].orders++}el('customersTable').innerHTML='<table><thead><tr><th>العميل</th><th>الطلبات</th><th>قيمة الطلبات</th><th>المدفوع</th><th>عليه</th><th>له</th></tr></thead><tbody>'+Object.entries(map).map(([c,x])=>'<tr><td>'+esc(c)+'</td><td>'+x.orders+'</td><td>'+money(x.total)+'</td><td>'+money(x.paid)+'</td><td>'+money(Math.max(0,x.total-x.paid))+'</td><td>'+money(Math.max(0,x.paid-x.total))+'</td></tr>').join('')+'</tbody></table>'}
 function renderHome(){el('homeBooks').textContent=books.length;el('homeOrders').textContent=orders.length;el('homeMissing').textContent=orders.reduce((s,o)=>s+(o.order_items||[]).reduce((a,i)=>a+(Number(i.missing)||0),0),0);el('homePaid').textContent=money(paidTotal());el('homeBalance').textContent=money(cashBalance())}
 function clearWithdrawalForm(){el('withdrawAmount').value='';el('withdrawPurpose').value='';el('withdrawBy').value=''}
-async function saveWithdrawal(){const amount=Number(el('withdrawAmount').value);const purpose=el('withdrawPurpose').value.trim();const withdrawnBy=el('withdrawBy').value.trim();const balance=cashBalance();if(!(amount>0))return alert('اكتب مبلغ سحب صحيح');if(amount>balance)return alert('المبلغ أكبر من الرصيد الحالي: '+money(balance));if(!purpose)return alert('اكتب الغرض من السحب');if(!withdrawnBy)return alert('اكتب اسم الشخص الذي قام بالسحب');try{const {error}=await db.from('withdrawals').insert({amount:Number(amount.toFixed(2)),purpose,withdrawn_by:withdrawnBy});if(error)throw error;clearWithdrawalForm();await refreshAll();alert('تم تسجيل السحب')}catch(e){alert('تعذر تسجيل السحب: '+(e.message||e))}}
+async function saveWithdrawal(){const amount=Number(el('withdrawAmount').value);const purpose=el('withdrawPurpose').value.trim();const withdrawnBy=el('withdrawBy').value.trim();const balance=cashBalance();if(!(amount>0))return alert('اكتب مبلغ سحب صحيح');if(amount>balance)return alert('المبلغ أكبر من الرصيد الحالي: '+money(balance));if(!purpose)return alert('اكتب الغرض من السحب');if(!withdrawnBy)return alert('اكتب اسم الشخص الذي قام بالسحب');try{const {error}=await db.rpc('add_library_withdrawal',{p_amount:Number(amount.toFixed(2)),p_purpose:purpose,p_withdrawn_by:withdrawnBy});if(error)throw error;clearWithdrawalForm();await refreshAll();alert('تم تسجيل السحب')}catch(e){alert('تعذر تسجيل السحب: '+(e.message||e))}}
 function renderWithdrawals(){const paid=paidTotal();const total=withdrawnTotal();const balance=cashBalance();if(el('withdrawPaid'))el('withdrawPaid').textContent=money(paid);if(el('withdrawTotal'))el('withdrawTotal').textContent=money(total);if(el('withdrawBalance'))el('withdrawBalance').textContent=money(balance);const box=el('withdrawalsTable');if(!box)return;if(!withdrawals.length){box.innerHTML='<p class="muted">لا توجد عمليات سحب حتى الآن.</p>';return}box.innerHTML='<table><thead><tr><th>التاريخ</th><th>المبلغ</th><th>الغرض</th><th>تم بواسطة</th></tr></thead><tbody>'+withdrawals.map(w=>'<tr><td>'+new Date(w.created_at).toLocaleString('ar-EG')+'</td><td><b>'+money(w.amount)+'</b></td><td>'+esc(w.purpose)+'</td><td>'+esc(w.withdrawn_by)+'</td></tr>').join('')+'</tbody></table>'}
 document.addEventListener('click',e=>{document.querySelectorAll('.suggest').forEach(x=>{if(!x.contains(e.target)&&!x.parentElement.contains(e.target))x.classList.add('hidden')})});
 (async()=>{try{await refreshAll();setupRealtime();show('home')}catch(e){console.error(e);setConnection(false,'تعذر الاتصال')}})();
