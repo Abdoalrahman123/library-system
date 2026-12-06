@@ -259,9 +259,33 @@ const el=id=>document.getElementById(id); const money=n=>(Number(n)||0).toFixed(
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 function setConnection(ok,msg){el('connection').textContent=msg;el('connection').className='status '+(ok?'ok':'bad')}
 function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));el(id).classList.remove('hidden');if(id==='home')renderHome();if(id==='orders')renderOrders();if(id==='inventory')renderInventory();if(id==='missing')renderMissing();if(id==='customers')renderCustomers();if(id==='completed')renderCompleted();if(id==='withdrawals')renderWithdrawals()}
-async function loadBooks(){const {data,error}=await db.from('books').select('*').order('name');if(error)throw error;books=data||[]}
-async function loadOrders(){const {data,error}=await db.from('orders').select('id,order_no,customer_name,paid,notes,balance_returned_amount,balance_returned_at,created_at,updated_at,order_items(id,book_id,quantity,unit_price,allocated,missing,delivered_qty,printed_qty,created_at,books(id,name,stock,price))').order('order_no',{ascending:false});if(error)throw error;orders=data||[]}
-async function loadWithdrawals(){const {data,error}=await db.from('withdrawals').select('id,amount,purpose,withdrawn_by,created_at').order('created_at',{ascending:false});if(error)throw error;withdrawals=data||[]}
+async function loadBooks(){
+  const {data,error}=await db.from('books').select('*').order('name');
+  if(error) throw error;
+  books=data||[];
+}
+async function loadOrders(){
+  const [or,oi]=await Promise.all([
+    db.from('orders').select('id,order_no,customer_name,paid,notes,balance_returned_amount,balance_returned_at,created_at,updated_at').order('order_no',{ascending:false}),
+    db.from('order_items').select('id,order_id,book_id,quantity,unit_price,allocated,missing,delivered_qty,printed_qty,created_at')
+  ]);
+  if(or.error) throw or.error;
+  if(oi.error) throw oi.error;
+  const itemRows=oi.data||[];
+  const byBook=new Map((books||[]).map(b=>[b.id,b]));
+  const byOrder=new Map();
+  itemRows.forEach(i=>{
+    const row={...i,books:byBook.get(i.book_id)||null};
+    if(!byOrder.has(i.order_id)) byOrder.set(i.order_id,[]);
+    byOrder.get(i.order_id).push(row);
+  });
+  orders=(or.data||[]).map(o=>({...o,order_items:byOrder.get(o.id)||[]}));
+}
+async function loadWithdrawals(){
+  const {data,error}=await db.from('withdrawals').select('id,amount,purpose,withdrawn_by,created_at').order('created_at',{ascending:false});
+  if(error) throw error;
+  withdrawals=data||[];
+}
 function paidTotal(){return orders.reduce((s,o)=>s+(Number(o.paid)||0),0)}
 function returnedTotal(){return orders.reduce((s,o)=>s+(Number(o.balance_returned_amount)||0),0)}
 function withdrawnTotal(){return withdrawals.reduce((s,w)=>s+(Number(w.amount)||0),0)}
