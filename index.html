@@ -246,58 +246,32 @@ th,td{padding:8px 8px}
 <div id="withdrawalsTable"></div></div></section>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 const SUPABASE_URL='https://inhhbjzfuxhcuctsfcpp.supabase.co';
-const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzIiwicmVmIjoiaW5oaGJqemZ1eGhjdWN0c2ZjcnAiLCJyb2xlIjoiYW5vbiIsImlhdCI6MTc4NzcxNTc0MywiZXhwIjoyMTAzMjkxNzQzfQ.nf59TvEUBpXQ4lFDQ6qktbSKjISUjWLZY-9ABaCbRlY';
-
-async function restSelect(table,columns='*',orderField='',ascending=true){
-  let url=SUPABASE_URL+'/rest/v1/'+encodeURIComponent(table)+'?select='+encodeURIComponent(columns);
-  if(orderField) url+='&order='+encodeURIComponent(orderField)+'.'+(ascending?'asc':'desc');
-  const res=await fetch(url,{headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}});
-  const text=await res.text();
-  let data=null;
-  try{data=text?JSON.parse(text):null}catch(_){data=null}
-  if(!res.ok) return {data:null,error:{message:(data&&data.message)||text||('HTTP '+res.status),code:data&&data.code}};
-  return {data,error:null};
-}
-
-async function restRpc(fn,args={}){
-  try{
-    const res=await fetch(SUPABASE_URL+'/rest/v1/rpc/'+encodeURIComponent(fn),{
-      method:'POST',
-      headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY,'Content-Type':'application/json'},
-      body:JSON.stringify(args||{})
-    });
-    const text=await res.text();
-    let data=null;
-    try{data=text?JSON.parse(text):null}catch(_){data=text}
-    if(!res.ok) return {data:null,error:{message:(data&&data.message)||data||('HTTP '+res.status),code:data&&data.code}};
-    return {data,error:null};
-  }catch(e){
-    return {data:null,error:{message:e.message||String(e)}};
-  }
-}
-const db={rpc:restRpc};
+const SUPABASE_KEY='sb_publishable_RPXdIaSFg6aq3rtUc_vxGA_b31xrp0X';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let books=[],orders=[],withdrawals=[],lines=[],editingId=null,suppressRefresh=false,realtimeChannel=null,refreshTimer=null;
 const el=id=>document.getElementById(id); const money=n=>(Number(n)||0).toFixed(2);
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 function setConnection(ok,msg){el('connection').textContent=msg;el('connection').className='status '+(ok?'ok':'bad')}
 function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));el(id).classList.remove('hidden');if(id==='home')renderHome();if(id==='orders')renderOrders();if(id==='inventory')renderInventory();if(id==='missing')renderMissing();if(id==='customers')renderCustomers();if(id==='completed')renderCompleted();if(id==='withdrawals')renderWithdrawals()}
 async function loadBooks(){
-  const result=await restSelect('books','*','name',true);
-  if(result.error) throw result.error;
-  books=result.data||[];
+  const {data,error}=await db.from('books').select('*').order('name');
+  if(error) throw error;
+  books=data||[];
 }
 async function loadOrders(){
   const [or,oi]=await Promise.all([
-    restSelect('orders','id,order_no,customer_name,paid,notes,balance_returned_amount,balance_returned_at,created_at,updated_at','order_no',false),
-    restSelect('order_items','id,order_id,book_id,quantity,unit_price,allocated,missing,delivered_qty,printed_qty,created_at')
+    db.from('orders').select('id,order_no,customer_name,paid,notes,balance_returned_amount,balance_returned_at,created_at,updated_at').order('order_no',{ascending:false}),
+    db.from('order_items').select('id,order_id,book_id,quantity,unit_price,allocated,missing,delivered_qty,printed_qty,created_at')
   ]);
   if(or.error) throw or.error;
   if(oi.error) throw oi.error;
+  const itemRows=oi.data||[];
   const byBook=new Map((books||[]).map(b=>[b.id,b]));
   const byOrder=new Map();
-  (oi.data||[]).forEach(i=>{
+  itemRows.forEach(i=>{
     const row={...i,books:byBook.get(i.book_id)||null};
     if(!byOrder.has(i.order_id)) byOrder.set(i.order_id,[]);
     byOrder.get(i.order_id).push(row);
@@ -305,9 +279,9 @@ async function loadOrders(){
   orders=(or.data||[]).map(o=>({...o,order_items:byOrder.get(o.id)||[]}));
 }
 async function loadWithdrawals(){
-  const result=await restSelect('withdrawals','id,amount,purpose,withdrawn_by,created_at','created_at',false);
-  if(result.error) throw result.error;
-  withdrawals=result.data||[];
+  const {data,error}=await db.from('withdrawals').select('id,amount,purpose,withdrawn_by,created_at').order('created_at',{ascending:false});
+  if(error) throw error;
+  withdrawals=data||[];
 }
 function paidTotal(){return orders.reduce((s,o)=>s+(Number(o.paid)||0),0)}
 function returnedTotal(){return orders.reduce((s,o)=>s+(Number(o.balance_returned_amount)||0),0)}
@@ -768,7 +742,7 @@ async function markBookMade(itemId){
 }
 
 
-async function saveDelivery(itemId){const input=el('delivery-'+itemId);if(!input)return;const qty=Number(input.value);if(!Number.isFinite(qty)||qty<0)return alert('كمية التسليم غير صحيحة');try{const {error}=await db.rpc('set_library_delivery',{p_order_item_id:itemId,p_delivered_qty:Math.floor(qty)});if(error)throw error;await refreshAll()}catch(e){alert('حصل خطأ أثناء التسليم: '+e.message)}}
+async function saveDelivery(itemId){const input=el('delivery-'+itemId);if(!input)return;const qty=Number(input.value);if(!Number.isFinite(qty)||qty<0)return alert('كمية التسليم غير صحيحة');try{const {error}=await db.rpc('deliver_library_copy',{p_order_item_id:itemId});if(error)throw error;await refreshAll()}catch(e){alert('حصل خطأ أثناء التسليم: '+e.message)}}
 function inventorySearch(q){const box=el('invSuggest');const matches=bookMatches(q);box.innerHTML='';if(!matches.length){box.classList.add('hidden');return}box.classList.remove('hidden');matches.forEach(b=>{const d=document.createElement('div');d.textContent=b.name+' — المتاح '+b.stock+' — السعر '+money(b.price);d.addEventListener('mousedown',e=>{e.preventDefault();selectInventoryBook(b.id)});box.appendChild(d)})}
 function inventoryKey(e){if(e.key!=='Enter')return;e.preventDefault();const first=bookMatches(el('invName').value)[0];if(first)selectInventoryBook(first.id)}
 function selectInventoryBook(id){const b=books.find(x=>x.id===id);if(!b)return;el('invName').value=b.name;el('invQty').value=b.stock;el('invPrice').value=b.price;el('invAdd').value='';el('invSuggest').classList.add('hidden')}
