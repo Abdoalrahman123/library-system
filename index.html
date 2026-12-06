@@ -246,14 +246,43 @@ th,td{padding:8px 8px}
 <div id="withdrawalsTable"></div></div></section>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js">
-
-
-</script>
 <script>
 const SUPABASE_URL='https://inhhbjzfuxhcuctsfcpp.supabase.co';
 const SUPABASE_KEY='sb_publishable_RPXdIaSFg6aq3rtUc_vxGA_b31xrp0X';
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const db={
+  from(table){
+    let fields='*', orderField=null, ascending=true;
+    const api=SUPABASE_URL+'/rest/v1/'+encodeURIComponent(table);
+    const builder={
+      select(columns='*'){ fields=columns; return builder; },
+      order(field,opts={}){
+        orderField=field; ascending=opts.ascending!==false; return builder;
+      },
+      then(resolve,reject){
+        let url=api+'?select='+encodeURIComponent(fields);
+        if(orderField) url+='&order='+encodeURIComponent(orderField)+'.'+(ascending?'asc':'desc');
+        return fetch(url,{headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY})
+          .then(async res=>{const body=await res.text();let data;try{data=body?JSON.parse(body):null}catch(_){data=null}
+            if(!res.ok) throw {message:(data&&data.message)||('HTTP '+res.status),code:data&&data.code};
+            return {data,error:null};
+          }).then(resolve,reject);
+      }
+    };
+    return builder;
+  },
+  async rpc(fn,args={}){
+    try{
+      const res=await fetch(SUPABASE_URL+'/rest/v1/rpc/'+encodeURIComponent(fn),{
+        method:'POST',
+        headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY,'Content-Type':'application/json'},
+        body:JSON.stringify(args||{})
+      });
+      const body=await res.text(); let data; try{data=body?JSON.parse(body):null}catch(_){data=body}
+      if(!res.ok) return {data:null,error:{message:(data&&data.message)||data||('HTTP '+res.status),code:data&&data.code}};
+      return {data,error:null};
+    }catch(e){return {data:null,error:e}}
+  }
+};
 let books=[],orders=[],withdrawals=[],lines=[],editingId=null,suppressRefresh=false,realtimeChannel=null,refreshTimer=null;
 const el=id=>document.getElementById(id); const money=n=>(Number(n)||0).toFixed(2);
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
