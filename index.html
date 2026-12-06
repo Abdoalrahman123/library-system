@@ -248,7 +248,7 @@ th,td{padding:8px 8px}
 
 <script>
 const SUPABASE_URL='https://inhhbjzfuxhcuctsfcpp.supabase.co';
-const SUPABASE_KEY='sb_publishable_RPXdIaSFg6aq3rtUc_vxGA_b31xrp0X';
+const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzIiwicmVmIjoiaW5oaGJqemZ1eGhjdWN0c2ZjcnAiLCJyb2xlIjoiYW5vbiIsImlhdCI6MTc4NzcxNTc0MywiZXhwIjoyMTAzMjkxNzQzfQ.nf59TvEUBpXQ4lFDQ6qktbSKjISUjWLZY-9ABaCbRlY';
 const db={
   from(table){
     let fields='*', orderField=null, ascending=true;
@@ -341,7 +341,7 @@ async function refreshAll(){
   }
 }
 
-function setupRealtime(){realtimeChannel=db.channel('library-live-v2').on('postgres_changes',{event:'*',schema:'public',table:'books'},scheduleRefresh).on('postgres_changes',{event:'*',schema:'public',table:'orders'},scheduleRefresh).on('postgres_changes',{event:'*',schema:'public',table:'order_items'},scheduleRefresh).on('postgres_changes',{event:'*',schema:'public',table:'payments'},scheduleRefresh).on('postgres_changes',{event:'*',schema:'public',table:'withdrawals'},scheduleRefresh).subscribe()}
+function setupRealtime(){/* Realtime disabled in standalone REST mode. Data refreshes after every change. */}
 function newOrder(){editingId=null;el('orderTitle').textContent='طلب جديد';el('saveBtn').textContent='حفظ الطلب';el('customer').value='';el('paid').value='0';el('notes').value='';el('orderNo').value='سيتم توليده تلقائيًا';lines=[{book_id:null,name:'',qty:1}];renderLines();show('newOrder')}
 function addLine(){lines.push({book_id:null,name:'',qty:1});renderLines()}
 function removeLine(i){lines.splice(i,1);if(!lines.length)lines.push({book_id:null,name:'',qty:1});renderLines()}
