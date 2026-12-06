@@ -663,20 +663,8 @@ async function saveOrder(){
   const draft=mergedDraft();
 
   if(!customer)return alert('اكتب اسم العميل');
-  if(!draft.length)return alert('أضف كتابًا واحدًا على الأقل');
+  if(!editingId&&!draft.length)return alert('أضف كتابًا واحدًا على الأقل');
 
-  if(editingId){
-    const cur=orders.find(x=>x.id===editingId);
-    const locked=i=>Math.max(Number(i.delivered_qty)||0,Number(i.printed_qty)||0);
-    for(const it of draft){
-      if(!it.book_id)continue;
-      const lk=(cur?.order_items||[]).filter(i=>i.book_id===it.book_id).reduce((s,i)=>s+locked(i),0);
-      if(it.qty<lk)return alert('«'+it.name+'»: مينفعش تقلل الكمية عن '+lk+' لأن فيه نسخ اتطبعت أو اتسلمت.');
-    }
-    for(const i of (cur?.order_items||[])){
-      if(locked(i)>0&&!draft.some(d=>d.book_id===i.book_id))return alert('«'+(i.books?.name||'')+'» فيه نسخ اتطبعت أو اتسلمت، مينفعش تتشال من الطلب.');
-    }
-  }
 
   suppressRefresh=true;
   const editing=!!editingId;
