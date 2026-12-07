@@ -379,9 +379,24 @@ function applyRole(){
   if(lbl)lbl.textContent=userRole?'خروج ('+(userRole==='admin'?'مدير':'موظف')+')':'خروج';
 }
 async function loadRole(){
-  const {data,error}=await db.rpc('app_role');
-  if(error){if(isAuthError(error)){showLogin();return false}throw error}
-  userRole=data||null;
+  const rpcResult=await db.rpc('app_role');
+  if(rpcResult.error&&isAuthError(rpcResult.error)){showLogin();return false}
+  let role=rpcResult.error?null:rpcResult.data;
+
+  // If the scalar RPC returns no role, read the caller's own row using the
+  // authenticated RLS policy. This avoids treating an active manager as disabled.
+  if(!role){
+    const {data:authData,error:authError}=await db.auth.getUser();
+    if(authError){if(isAuthError(authError)){showLogin();return false}throw authError}
+    if(authData?.user){
+      const {data:roleRow,error:roleError}=await db.from('app_users')
+        .select('role').eq('user_id',authData.user.id).maybeSingle();
+      if(roleError){if(isAuthError(roleError)){showLogin();return false}throw roleError}
+      role=roleRow?.role||null;
+    }
+  }
+
+  userRole=role||null;
   return userRole;
 }
 async function startApp(){
