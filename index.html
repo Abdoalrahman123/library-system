@@ -323,7 +323,7 @@ async function renderAttendance(){
    for(const e of emps){
     const rate=Number(e.monthly_salary||0)/Math.max(1,Number(e.scheduled_days||0));
     const sum=(e.days||[]).reduce((a,d)=>a+Number(d.deduction_days||0),0);
-    rows.push('<tr><td colspan="6"><b>'+esc(e.email)+'</b> — الراتب '+money(e.monthly_salary)+' — إجمالي الخصم '+money(sum*rate)+'</td></tr>');
+    rows.push('<tr><td colspan="6"><b>'+esc(e.email)+'</b><br>الراتب الشهري: '+money(e.monthly_salary)+' جنيه — قيمة يوم العمل: '+money(rate)+' جنيه — خصومات الشهر: '+money(sum*rate)+' جنيه</td></tr>');
     for(const d of e.days||[]){
      const t=d.check_in_at?new Date(d.check_in_at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'}):'';
      rows.push('<tr><td>'+esc(d.work_date)+'</td><td>'+esc(d.status)+'</td><td>'+t+'</td><td>'+Number(d.permission_minutes||0)+' دقيقة</td><td>'+money(Number(d.deduction_days||0)*rate)+'</td><td><button onclick="pickAttendanceDate(\''+e.user_id+'\',\''+d.work_date+'\',\''+t+'\',\''+(d.status==='غياب'?'absent':d.status==='إذن معتمد'?'excused':'present')+'\')">تعديل</button></td></tr>');
@@ -341,7 +341,7 @@ async function renderAttendance(){
    else if(!d?.check_in_at)actions.innerHTML='<button onclick="attendanceAction(\'arrive\')">أنا وصلت</button>';
    else if(d.permission_open)actions.innerHTML='<button class="green" onclick="attendanceAction(\'return\')">رجعت — تم الحضور</button>';
    else actions.innerHTML='<button class="orange" onclick="attendanceAction(\'permission\')">إذن الآن</button>';
-   el('attendanceSummary').innerHTML='<p class="muted">سجل وصولك عند الحضور، واضغط «إذن الآن» عند الخروج، ثم «رجعت — تم الحضور» عند العودة. لا تظهر لك بيانات الراتب أو الخصومات.</p>';
+   el('attendanceSummary').innerHTML='<p class="muted">بداية العمل الساعة 9:00 صباحًا، والعمل من السبت إلى الخميس. بعد 9:15 وحتى 9:30 يُحسب نصف يوم، وبعد 9:30 يُحسب يوم كامل. سجل وصولك عند الحضور، واضغط «إذن الآن» عند الخروج، ثم «رجعت — تم الحضور» عند العودة. قيمة الراتب والخصومات تظهر للمدير فقط.</p>';
    el('attendanceTable').innerHTML='<table><thead><tr><th>التاريخ</th><th>الحالة</th><th>الحضور</th><th>مدة الإذن</th></tr></thead><tbody>'+days.map(d=>'<tr><td>'+esc(d.work_date)+'</td><td>'+esc(d.status)+'</td><td>'+(d.check_in_at?new Date(d.check_in_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'}):'—')+'</td><td>'+Number(d.permission_minutes||0)+' دقيقة</td></tr>').join('')+'</tbody></table>';
   }
  }catch(e){el('attendanceTable').innerHTML='<p class="negative">تعذر تحميل سجل الحضور: '+esc(e.message||String(e))+'</p>'}
