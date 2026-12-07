@@ -408,6 +408,7 @@ async function refreshAll(){
     renderCustomers();
     renderCompleted();
     renderWithdrawals();
+    if(document.body.dataset.view==='attendance')await renderAttendance();
     setConnection(true,'متصل بالسحابة');
   }catch(e){
     console.error(e);
@@ -1172,6 +1173,10 @@ var a=document.querySelector('nav .active');if(a&&a.scrollIntoView&&matchMedia('
 </script>
 <div id="printArea" aria-hidden="true"></div>
 <script>setInterval(function(){if(document.body.dataset.view==="attendance"&&document.body.dataset.role==="staff"&&typeof renderAttendance==="function")renderAttendance()},60000);</script>
+<script>
+let autoRefreshInFlight=false;
+setInterval(async function(){if(document.hidden||!document.body.dataset.role||autoRefreshInFlight)return;autoRefreshInFlight=true;try{await refreshAll()}finally{autoRefreshInFlight=false}},15000);
+</script>
 </body>
 </html>
 
