@@ -570,7 +570,7 @@ async function saveOrder(){
   const draft=mergedDraft();
 
   if(!customer)return alert('اكتب اسم العميل');
-  if(!draft.length)return alert('أضف كتابًا واحدًا على الأقل');
+  if(!editingId&&!draft.length)return alert('أضف كتابًا واحدًا على الأقل');
 
   suppressRefresh=true;
   const editing=!!editingId;
