@@ -1145,8 +1145,7 @@ function printInvoice(orderId){
     '</div>'+
     (o.notes?'<div style="margin-top:8px"><b>ملاحظات:</b> '+esc(o.notes)+'</div>':'')+
     '<div class="footer">شكرًا لتعاملكم معنا</div>'+
-    '<script>setInterval(function(){if(document.body.dataset.view==="attendance"&&document.body.dataset.role==="staff"&&typeof renderAttendance==="function")renderAttendance()},60000);</script>
-</body></html>';
+    '</body></html>';
 
   const w=window.open('about:blank','_blank','width=700,height=850');
   if(!w){
@@ -1172,6 +1171,7 @@ document.querySelectorAll('nav [data-page]').forEach(function(b){var on=b.datase
 var a=document.querySelector('nav .active');if(a&&a.scrollIntoView&&matchMedia('(max-width:900px)').matches)a.scrollIntoView({block:'nearest',inline:'center'});return r};})();
 </script>
 <div id="printArea" aria-hidden="true"></div>
+<script>setInterval(function(){if(document.body.dataset.view==="attendance"&&document.body.dataset.role==="staff"&&typeof renderAttendance==="function")renderAttendance()},60000);</script>
 </body>
 </html>
 
