@@ -281,7 +281,7 @@ html{zoom:.95}
 <section id="missing" class="page hidden"><div class="card"><h2>النواقص</h2><div id="missingTable"></div></div></section>
 <section id="completed" class="page hidden"><div class="card"><h2>تم التسليم</h2><p class="muted">الطلبات التي تم تسليم جميع الكتب والكميات المطلوبة فيها. يمكنك تعديل الطلب أو طباعة الفاتورة.</p><div id="completedTable"></div></div></section>
 <section id="customers" class="page hidden"><div class="card"><h2>العملاء</h2><p class="muted">عليه / له محسوبين على قيمة المُسلَّم (زي صفحة الطلبات). الأسماء المتشابهة (أ/ا، ة/ه) بتتجمّع في عميل واحد.</p><div id="customersTable"></div></div></section>
-<section id="attendance" class="page hidden"><div class="card"><h2>الحضور والانصراف</h2><div class="field"><label>الشهر</label><input id="attendanceMonth" type="month" onchange="renderAttendance()"></div><div id="employeeAttendanceActions" class="actions"></div><div id="attendanceSummary"></div><div id="attendanceTable"></div></div><div class="card admin-only"><h2>تعديل حضور الموظف</h2><div class="grid"><div class="field"><label>الموظف</label><select id="attendanceEmployee"></select></div><div class="field"><label>التاريخ</label><input id="attendanceEditDate" type="date"></div><div class="field"><label>الحالة</label><select id="attendanceEditStatus"><option value="present">حاضر</option><option value="absent">غياب</option><option value="excused">إذن معتمد</option></select></div><div class="field"><label>وقت الحضور</label><input id="attendanceEditTime" type="time"></div><div class="field"><label>ملاحظة</label><input id="attendanceEditNote"></div></div><button onclick="saveAttendanceEdit()">حفظ تعديل الحضور</button></div></section>
+<section id="attendance" class="page hidden"><div class="card"><h2>الحضور والانصراف</h2><div class="field"><label>الشهر</label><input id="attendanceMonth" type="month" onchange="renderAttendance()"></div><div id="employeeAttendanceActions" class="actions"></div><div id="attendanceSummary"></div><div id="attendanceTable"></div></div><div class="card admin-only"><h2>تعديل حضور الموظف</h2><div class="grid"><div class="field"><label>الموظف</label><select id="attendanceEmployee"></select></div><div class="field"><label>التاريخ</label><input id="attendanceEditDate" type="date"></div><div class="field"><label>الحالة</label><select id="attendanceEditStatus"><option value="present">حاضر</option><option value="absent">غياب</option><option value="excused">إذن معتمد</option></select></div><div class="field"><label>وقت الحضور</label><input id="attendanceEditTime" type="time"></div><div class="field"><label>نهاية الشفت</label><input id="attendanceEditShiftEnd" type="time"></div><div class="field"><label>بداية الإضافي</label><input id="attendanceEditOvertimeStart" type="time"></div><div class="field"><label>نهاية الإضافي</label><input id="attendanceEditOvertimeEnd" type="time"></div><div class="field"><label>ملاحظة</label><input id="attendanceEditNote"></div></div><button onclick="saveAttendanceEdit()">حفظ تعديل الحضور</button></div></section>
 <section id="withdrawals" class="page hidden admin-only"><div class="card"><h2>سحب فلوس</h2>
 <div class="summary" style="margin-bottom:14px"><div class="metric">إجمالي المدفوع: <b id="withdrawPaid">0.00</b></div><div class="metric">إجمالي المسحوب: <b id="withdrawTotal">0.00</b></div><div class="metric">المبالغ المُعادة: <b id="withdrawReturned">0.00</b></div><div class="metric">الرصيد الحالي: <b id="withdrawBalance">0.00</b></div></div>
 <p class="muted staff-only"><b>السحب للمدير فقط.</b> تقدر تشوف الرصيد وسجل السحب بس.</p>
@@ -323,35 +323,50 @@ async function renderAttendance(){
    for(const e of emps){
     const rate=Number(e.monthly_salary||0)/Math.max(1,Number(e.scheduled_days||0));
     const sum=(e.days||[]).reduce((a,d)=>a+Number(d.deduction_days||0),0);
-    rows.push('<tr><td colspan="6"><b>'+esc(e.email)+'</b><br>الراتب الشهري: '+money(e.monthly_salary)+' جنيه — قيمة يوم العمل: '+money(rate)+' جنيه — خصومات الشهر: '+money(sum*rate)+' جنيه</td></tr>');
+    rows.push('<tr><td colspan="8"><b>'+esc(e.email)+'</b><br>الراتب الشهري: '+money(e.monthly_salary)+' جنيه — قيمة يوم العمل: '+money(rate)+' جنيه — خصومات الشهر: '+money(sum*rate)+' جنيه</td></tr>');
     for(const d of e.days||[]){
      const t=d.check_in_at?new Date(d.check_in_at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'}):'';
-     rows.push('<tr><td>'+esc(d.work_date)+'</td><td>'+esc(d.status)+'</td><td>'+t+'</td><td>'+Number(d.permission_minutes||0)+' دقيقة</td><td>'+money(Number(d.deduction_days||0)*rate)+'</td><td><button onclick="pickAttendanceDate(\''+e.user_id+'\',\''+d.work_date+'\',\''+t+'\',\''+(d.status==='غياب'?'absent':d.status==='إذن معتمد'?'excused':'present')+'\')">تعديل</button></td></tr>');
+     const close=d.shift_ended_at?new Date(d.shift_ended_at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'}):'';
+     const otStart=d.overtime_started_at?new Date(d.overtime_started_at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'}):'';
+     const otEnd=d.overtime_ended_at?new Date(d.overtime_ended_at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'}):'';
+     const ot=Number(d.overtime_minutes||0);
+     rows.push('<tr><td>'+esc(d.work_date)+'</td><td>'+esc(d.status)+'</td><td>'+t+'</td><td>'+close+'</td><td>'+Math.floor(ot/60)+' س '+String(ot%60).padStart(2,'0')+' د</td><td>'+Number(d.permission_minutes||0)+' دقيقة</td><td>'+money(Number(d.deduction_days||0)*rate)+'</td><td><button onclick="pickAttendanceDate(this)" data-user="'+esc(e.user_id)+'" data-date="'+esc(d.work_date)+'" data-checkin="'+t+'" data-status="'+(d.status==='غياب'?'absent':d.status==='إذن معتمد'?'excused':'present')+'" data-shift-end="'+close+'" data-overtime-start="'+otStart+'" data-overtime-end="'+otEnd+'">تعديل</button></td></tr>');
     }
    }
-   el('attendanceSummary').innerHTML='<p class="muted">الدوام من السبت إلى الخميس. بعد 9:15 خصم نصف يوم، وبعد 9:30 خصم يوم كامل. قيمة اليوم = الراتب ÷ أيام العمل.</p>';
-   el('attendanceTable').innerHTML='<table><thead><tr><th>التاريخ</th><th>الحالة</th><th>الحضور</th><th>الإذن</th><th>الخصم</th><th>تعديل</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+   el('attendanceSummary').innerHTML='<p class="muted">بداية الشفت 9 صباحًا ونهايته 9 مساءً، من السبت إلى الخميس. بعد 9:15 خصم نصف يوم، وبعد 9:30 خصم يوم كامل. قيمة اليوم = الراتب ÷ أيام العمل.</p>';
+   el('attendanceTable').innerHTML='<table><thead><tr><th>التاريخ</th><th>الحالة</th><th>الحضور</th><th>انتهاء الشفت</th><th>وقت إضافي</th><th>الإذن</th><th>الخصم</th><th>تعديل</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
    el('employeeAttendanceActions').innerHTML='';
   }else{
    const {data,error}=await db.rpc('employee_my_attendance_month',{p_month:m.value+'-01'});if(error)throw error;
    const days=data?.days||[],today=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
    const d=days.find(x=>x.work_date===today);
    const actions=el('employeeAttendanceActions');
-   if(new Date().toLocaleDateString('en-US',{timeZone:'Africa/Cairo',weekday:'long'})==='Friday')actions.innerHTML='<p>الجمعة إجازة أسبوعية.</p>';
-   else if(!d?.check_in_at)actions.innerHTML='<button onclick="attendanceAction(\'arrive\')">أنا وصلت</button>';
-   else if(d.permission_open)actions.innerHTML='<button class="green" onclick="attendanceAction(\'return\')">رجعت — تم الحضور</button>';
-   else actions.innerHTML='<button class="orange" onclick="attendanceAction(\'permission\')">إذن الآن</button>';
-   el('attendanceSummary').innerHTML='<p class="muted">بداية العمل الساعة 9:00 صباحًا، والعمل من السبت إلى الخميس. بعد 9:15 وحتى 9:30 يُحسب نصف يوم، وبعد 9:30 يُحسب يوم كامل. سجل وصولك عند الحضور، واضغط «إذن الآن» عند الخروج، ثم «رجعت — تم الحضور» عند العودة. قيمة الراتب والخصومات تظهر للمدير فقط.</p>';
-   el('attendanceTable').innerHTML='<table><thead><tr><th>التاريخ</th><th>الحالة</th><th>الحضور</th><th>مدة الإذن</th></tr></thead><tbody>'+days.map(d=>'<tr><td>'+esc(d.work_date)+'</td><td>'+esc(d.status)+'</td><td>'+(d.check_in_at?new Date(d.check_in_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'}):'—')+'</td><td>'+Number(d.permission_minutes||0)+' دقيقة</td></tr>').join('')+'</tbody></table>';
+   const friday=new Date().toLocaleDateString('en-US',{timeZone:'Africa/Cairo',weekday:'long'})==='Friday';
+   const localTime=new Date().toLocaleTimeString('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hour12:false});
+   if(friday)actions.innerHTML='<p>الجمعة إجازة أسبوعية.</p>';
+   else if(!d?.check_in_at)actions.innerHTML='<button data-attendance-action="arrive">أنا وصلت</button>';
+   else if(d.overtime_started_at&&!d.overtime_ended_at)actions.innerHTML='<p class="muted">اليوم مقفول — الوقت الإضافي مستمر</p><button class="orange" data-attendance-action="overtime_end">إنهاء الوقت الإضافي</button>';
+   else if(d.shift_ended_at)actions.innerHTML='<p class="ok">تم قفل اليوم</p>';
+   else if(d.permission_open)actions.innerHTML='<button class="green" data-attendance-action="return">رجعت — تم الحضور</button>';
+   else if(localTime>='21:00')actions.innerHTML='<button class="gray" data-attendance-action="close_day">قفل اليوم</button> <button class="orange" data-attendance-action="overtime_start">بدء وقت إضافي</button>';
+   else actions.innerHTML='<button class="orange" data-attendance-action="permission">إذن الآن</button><p class="muted">نهاية الشفت الساعة 9:00 مساءً. بعد هذا الوقت اختاري قفل اليوم أو بدء وقت إضافي.</p>';
+   actions.querySelectorAll('[data-attendance-action]').forEach(b=>b.onclick=()=>attendanceAction(b.dataset.attendanceAction));
+   el('attendanceSummary').innerHTML='<p class="muted">بداية الشفت 9:00 صباحًا ونهايته 9:00 مساءً، من السبت إلى الخميس. بعد 9:15 وحتى 9:30 يُحسب نصف يوم، وبعد 9:30 يُحسب يوم كامل. عند 9 مساءً يمكنك قفل اليوم أو بدء وقت إضافي؛ تُسجل ساعات الإضافي للمتابعة.</p>';
+   el('attendanceTable').innerHTML='<table><thead><tr><th>التاريخ</th><th>الحالة</th><th>الحضور</th><th>انتهاء الشفت</th><th>إضافي</th><th>مدة الإذن</th></tr></thead><tbody>'+days.map(d=>{
+    const close=d.shift_ended_at?new Date(d.shift_ended_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'}):'—';
+    const ot=Number(d.overtime_minutes||0);
+    return '<tr><td>'+esc(d.work_date)+'</td><td>'+esc(d.status)+'</td><td>'+(d.check_in_at?new Date(d.check_in_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'}):'—')+'</td><td>'+close+'</td><td>'+Math.floor(ot/60)+' س '+String(ot%60).padStart(2,'0')+' د</td><td>'+Number(d.permission_minutes||0)+' دقيقة</td></tr>';
+   }).join('')+'</tbody></table>';
   }
  }catch(e){el('attendanceTable').innerHTML='<p class="negative">تعذر تحميل سجل الحضور: '+esc(e.message||String(e))+'</p>'}
 }
-function pickAttendanceDate(uid,date,time,status){el('attendanceEmployee').value=uid;el('attendanceEditDate').value=date;el('attendanceEditTime').value=time;el('attendanceEditStatus').value=status}
+function pickAttendanceDate(button){const d=button.dataset;el('attendanceEmployee').value=d.user;el('attendanceEditDate').value=d.date;el('attendanceEditTime').value=d.checkin;el('attendanceEditStatus').value=d.status;el('attendanceEditShiftEnd').value=d.shiftEnd;el('attendanceEditOvertimeStart').value=d.overtimeStart;el('attendanceEditOvertimeEnd').value=d.overtimeEnd;el('attendanceEditDate').scrollIntoView({behavior:'smooth',block:'center'})}
 async function attendanceAction(action){try{const {error}=await db.rpc('employee_attendance_action',{p_action:action});if(error)throw error;await renderAttendance()}catch(e){alert('تعذر التسجيل: '+(e.message||e))}}
 async function saveAttendanceEdit(){
  const uid=el('attendanceEmployee').value,date=el('attendanceEditDate').value,status=el('attendanceEditStatus').value,time=el('attendanceEditTime').value,note=el('attendanceEditNote').value;
+ const shiftEnd=el('attendanceEditShiftEnd').value,overtimeStart=el('attendanceEditOvertimeStart').value,overtimeEnd=el('attendanceEditOvertimeEnd').value;
  if(!uid||!date)return alert('اختر الموظف والتاريخ');
- try{const {error}=await db.rpc('admin_set_attendance',{p_user_id:uid,p_work_date:date,p_status:status,p_check_in_time:time||null,p_note:note||null});if(error)throw error;await renderAttendance();alert('تم حفظ التعديل')}catch(e){alert('تعذر حفظ التعديل: '+(e.message||e))}
+ try{const {error}=await db.rpc('admin_set_attendance_full',{p_user_id:uid,p_work_date:date,p_status:status,p_check_in_time:time||null,p_note:note||null,p_shift_end_time:shiftEnd||null,p_overtime_start_time:overtimeStart||null,p_overtime_end_time:overtimeEnd||null});if(error)throw error;await renderAttendance();alert('تم حفظ التعديل')}catch(e){alert('تعذر حفظ التعديل: '+(e.message||e))}
 }
 
 async function fetchAll(make){
