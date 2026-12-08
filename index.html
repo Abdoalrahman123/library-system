@@ -327,19 +327,19 @@ async function renderAttendance(){
    for(const e of emps){
     const rate=Number(e.monthly_salary||0)/Math.max(1,Number(e.scheduled_days||0));
     const sum=(e.days||[]).reduce((a,d)=>a+Number(d.deduction_days||0),0);
-    const attendanceDeduction=sum*rate,manualDeduction=Number(e.manual_deduction_total||0);
-    rows.push('<tr><td colspan="8"><b>'+esc(e.email)+'</b><br>الراتب الشهري: '+money(e.monthly_salary)+' جنيه — خصم الحضور: '+money(attendanceDeduction)+' جنيه — الخصومات اليدوية: '+money(manualDeduction)+' جنيه — إجمالي الخصم: '+money(attendanceDeduction+manualDeduction)+' جنيه</td></tr>');
+    const attendanceDeduction=sum*rate,permissionDeduction=Number(e.permission_deduction_total||0),manualDeduction=Number(e.manual_deduction_total||0);
+    rows.push('<tr><td colspan="9"><b>'+esc(e.email)+'</b><br>الراتب الشهري: '+money(e.monthly_salary)+' جنيه — أجر الساعة: '+money(e.hourly_rate)+' جنيه — خصم التأخير/الغياب: '+money(attendanceDeduction)+' جنيه — خصم الإذن بعد أول ساعة: '+money(permissionDeduction)+' جنيه — الخصومات اليدوية: '+money(manualDeduction)+' جنيه — إجمالي الخصم: '+money(attendanceDeduction+permissionDeduction+manualDeduction)+' جنيه</td></tr>');
     for(const d of e.days||[]){
      const t=d.check_in_at?new Date(d.check_in_at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'}):'';
      const close=d.shift_ended_at?new Date(d.shift_ended_at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'}):'';
      const otStart=d.overtime_started_at?new Date(d.overtime_started_at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'}):'';
      const otEnd=d.overtime_ended_at?new Date(d.overtime_ended_at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'}):'';
      const ot=Number(d.overtime_minutes||0);
-     rows.push('<tr><td>'+esc(d.work_date)+'</td><td>'+esc(d.status)+'</td><td>'+t+'</td><td>'+close+'</td><td>'+Math.floor(ot/60)+' س '+String(ot%60).padStart(2,'0')+' د</td><td>'+Number(d.permission_minutes||0)+' دقيقة</td><td>'+money(Number(d.deduction_days||0)*rate)+'</td><td><button onclick="pickAttendanceDate(this)" data-user="'+esc(e.user_id)+'" data-date="'+esc(d.work_date)+'" data-checkin="'+t+'" data-status="'+(d.status==='غياب'?'absent':d.status==='إذن معتمد'?'excused':'present')+'" data-shift-end="'+close+'" data-overtime-start="'+otStart+'" data-overtime-end="'+otEnd+'">تعديل</button></td></tr>');
+     rows.push('<tr><td>'+esc(d.work_date)+'</td><td>'+esc(d.status)+'</td><td>'+t+'</td><td>'+close+'</td><td>'+Math.floor(ot/60)+' س '+String(ot%60).padStart(2,'0')+' د</td><td>'+Number(d.permission_minutes||0)+' دقيقة</td><td>'+money(Number(d.deduction_days||0)*rate)+'</td><td>'+money(Number(d.permission_deduction||0))+'</td><td><button onclick="pickAttendanceDate(this)" data-user="'+esc(e.user_id)+'" data-date="'+esc(d.work_date)+'" data-checkin="'+t+'" data-status="'+(d.status==='غياب'?'absent':d.status==='إذن معتمد'?'excused':'present')+'" data-shift-end="'+close+'" data-overtime-start="'+otStart+'" data-overtime-end="'+otEnd+'">تعديل</button></td></tr>');
     }
    }
-   el('attendanceSummary').innerHTML='<p class="muted">بداية الشفت 9 صباحًا ونهايته 9 مساءً، من السبت إلى الخميس. بعد 9:15 خصم نصف يوم، وبعد 9:30 خصم يوم كامل. قيمة اليوم = الراتب ÷ أيام العمل.</p>';
-   el('attendanceTable').innerHTML='<table><thead><tr><th>التاريخ</th><th>الحالة</th><th>الحضور</th><th>انتهاء الشفت</th><th>وقت إضافي</th><th>الإذن</th><th>خصم الحضور</th><th>تعديل</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+   el('attendanceSummary').innerHTML='<p class="muted">بداية الشفت 9 صباحًا ونهايته 9 مساءً، من السبت إلى الخميس. بعد 9:15 خصم نصف يوم، وبعد 9:30 خصم يوم كامل. أول ساعة إذن يوميًا بدون خصم؛ بعد ذلك يُخصم الوقت الزائد بالدقيقة على أجر الساعة (الراتب ÷ أيام العمل ÷ 12 ساعة).</p>';
+   el('attendanceTable').innerHTML='<table><thead><tr><th>التاريخ</th><th>الحالة</th><th>الحضور</th><th>انتهاء الشفت</th><th>وقت إضافي</th><th>الإذن</th><th>خصم التأخير/الغياب</th><th>خصم الإذن</th><th>تعديل</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
    const deductions=emps.flatMap(e=>(e.manual_deductions||[]).map(d=>({email:e.email,...d})));
    el('employeeDeductionsTable').innerHTML=deductions.length?'<table><thead><tr><th>الموظف</th><th>اليوم</th><th>سبب الخصم</th><th>قيمة الخصم</th></tr></thead><tbody>'+deductions.map(d=>'<tr><td>'+esc(d.email)+'</td><td>'+esc(d.work_date)+'</td><td>'+esc(d.reason)+'</td><td>'+money(d.amount)+' جنيه</td></tr>').join('')+'</tbody></table>':'<p class="muted">لا توجد خصومات مسجلة في الشهر المحدد.</p>';
    el('employeeAttendanceActions').innerHTML='';
