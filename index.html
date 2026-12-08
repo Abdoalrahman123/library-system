@@ -281,7 +281,7 @@ html{zoom:.95}
 <section id="missing" class="page hidden"><div class="card"><h2>النواقص</h2><div id="missingTable"></div></div></section>
 <section id="completed" class="page hidden"><div class="card"><h2>تم التسليم</h2><p class="muted">الطلبات التي تم تسليم جميع الكتب والكميات المطلوبة فيها. يمكنك تعديل الطلب أو طباعة الفاتورة.</p><div id="completedTable"></div></div></section>
 <section id="customers" class="page hidden"><div class="card"><h2>العملاء</h2><p class="muted">عليه / له محسوبين على قيمة المُسلَّم (زي صفحة الطلبات). الأسماء المتشابهة (أ/ا، ة/ه) بتتجمّع في عميل واحد.</p><div id="customersTable"></div></div></section>
-<section id="attendance" class="page hidden"><div class="card"><h2>الحضور والانصراف</h2><div class="field"><label>الشهر</label><input id="attendanceMonth" type="month" onchange="renderAttendance()"></div><div id="employeeAttendanceActions" class="actions"></div><div id="attendanceSummary"></div><div id="attendanceTable"></div></div><div class="card admin-only"><h2>تعديل حضور الموظف</h2><div class="grid"><div class="field"><label>الموظف</label><select id="attendanceEmployee"></select></div><div class="field"><label>التاريخ</label><input id="attendanceEditDate" type="date"></div><div class="field"><label>الحالة</label><select id="attendanceEditStatus"><option value="present">حاضر</option><option value="absent">غياب</option><option value="excused">إذن معتمد</option></select></div><div class="field"><label>وقت الحضور</label><input id="attendanceEditTime" type="time"></div><div class="field"><label>نهاية الشفت</label><input id="attendanceEditShiftEnd" type="time"></div><div class="field"><label>بداية الإضافي</label><input id="attendanceEditOvertimeStart" type="time"></div><div class="field"><label>نهاية الإضافي</label><input id="attendanceEditOvertimeEnd" type="time"></div><div class="field"><label>ملاحظة</label><input id="attendanceEditNote"></div></div><button onclick="saveAttendanceEdit()">حفظ تعديل الحضور</button></div></section>
+<section id="attendance" class="page hidden"><div class="card"><h2>الحضور والانصراف</h2><div class="field"><label>الشهر</label><input id="attendanceMonth" type="month" onchange="renderAttendance()"></div><div id="employeeAttendanceActions" class="actions"></div><div id="attendanceSummary"></div><div id="attendanceTable"></div></div><div class="card admin-only"><h2>تعديل حضور الموظف</h2><div class="grid"><div class="field"><label>الموظف</label><select id="attendanceEmployee"></select></div><div class="field"><label>التاريخ</label><input id="attendanceEditDate" type="date"></div><div class="field"><label>الحالة</label><select id="attendanceEditStatus"><option value="present">حاضر</option><option value="absent">غياب</option><option value="excused">إذن معتمد</option></select></div><div class="field"><label>وقت الحضور</label><input id="attendanceEditTime" type="time"></div><div class="field"><label>نهاية الشفت</label><input id="attendanceEditShiftEnd" type="time"></div><div class="field"><label>بداية الإضافي</label><input id="attendanceEditOvertimeStart" type="time"></div><div class="field"><label>نهاية الإضافي</label><input id="attendanceEditOvertimeEnd" type="time"></div><div class="field"><label>ملاحظة</label><input id="attendanceEditNote"></div></div><button onclick="saveAttendanceEdit()">حفظ تعديل الحضور</button></div><div class="card admin-only"><h2>تسجيل خصم للموظف</h2><p class="muted">سجل سبب الخصم وقيمته. يظهر السجل وإجمالي الخصم للمدير فقط.</p><div class="grid"><div class="field"><label>الموظف</label><select id="deductionEmployee"></select></div><div class="field"><label>اليوم</label><input id="deductionDate" type="date"></div><div class="field"><label>سبب الخصم</label><input id="deductionReason" placeholder="اكتب سبب الخصم"></div><div class="field"><label>قيمة الخصم بالجنيه</label><input id="deductionAmount" type="number" min="0.01" step="0.01" placeholder="مثال 50"></div></div><button class="red" onclick="saveEmployeeDeduction()">تسجيل الخصم</button><div id="employeeDeductionsTable" style="margin-top:14px"></div></div></section>
 <section id="withdrawals" class="page hidden admin-only"><div class="card"><h2>سحب فلوس</h2>
 <div class="summary" style="margin-bottom:14px"><div class="metric">إجمالي المدفوع: <b id="withdrawPaid">0.00</b></div><div class="metric">إجمالي المسحوب: <b id="withdrawTotal">0.00</b></div><div class="metric">المبالغ المُعادة: <b id="withdrawReturned">0.00</b></div><div class="metric">الرصيد الحالي: <b id="withdrawBalance">0.00</b></div></div>
 <p class="muted staff-only"><b>السحب للمدير فقط.</b> تقدر تشوف الرصيد وسجل السحب بس.</p>
@@ -315,15 +315,20 @@ async function renderAttendance(){
  el('attendanceTable').innerHTML='<p class="muted">جاري التحميل...</p>';
  try{
   if(isAdmin()){
-   const {data,error}=await db.rpc('admin_attendance_month',{p_month:m.value+'-01'});if(error)throw error;
+   const {data,error}=await db.rpc('admin_attendance_month_with_deductions',{p_month:m.value+'-01'});if(error)throw error;
    const emps=data?.employees||[],sel=el('attendanceEmployee'),old=sel.value;
    sel.innerHTML=emps.map(e=>'<option value="'+esc(e.user_id)+'">'+esc(e.email)+'</option>').join('');
    if(emps.some(e=>e.user_id===old))sel.value=old;
+   const deductionSelect=el('deductionEmployee'),oldDeductionEmployee=deductionSelect.value;
+   deductionSelect.innerHTML=emps.map(e=>'<option value="'+esc(e.user_id)+'">'+esc(e.email)+'</option>').join('');
+   if(emps.some(e=>e.user_id===oldDeductionEmployee))deductionSelect.value=oldDeductionEmployee;
+   if(!el('deductionDate').value)el('deductionDate').value=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
    const rows=[];
    for(const e of emps){
     const rate=Number(e.monthly_salary||0)/Math.max(1,Number(e.scheduled_days||0));
     const sum=(e.days||[]).reduce((a,d)=>a+Number(d.deduction_days||0),0);
-    rows.push('<tr><td colspan="8"><b>'+esc(e.email)+'</b><br>الراتب الشهري: '+money(e.monthly_salary)+' جنيه — قيمة يوم العمل: '+money(rate)+' جنيه — خصومات الشهر: '+money(sum*rate)+' جنيه</td></tr>');
+    const attendanceDeduction=sum*rate,manualDeduction=Number(e.manual_deduction_total||0);
+    rows.push('<tr><td colspan="8"><b>'+esc(e.email)+'</b><br>الراتب الشهري: '+money(e.monthly_salary)+' جنيه — خصم الحضور: '+money(attendanceDeduction)+' جنيه — الخصومات اليدوية: '+money(manualDeduction)+' جنيه — إجمالي الخصم: '+money(attendanceDeduction+manualDeduction)+' جنيه</td></tr>');
     for(const d of e.days||[]){
      const t=d.check_in_at?new Date(d.check_in_at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'}):'';
      const close=d.shift_ended_at?new Date(d.shift_ended_at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'}):'';
@@ -334,7 +339,9 @@ async function renderAttendance(){
     }
    }
    el('attendanceSummary').innerHTML='<p class="muted">بداية الشفت 9 صباحًا ونهايته 9 مساءً، من السبت إلى الخميس. بعد 9:15 خصم نصف يوم، وبعد 9:30 خصم يوم كامل. قيمة اليوم = الراتب ÷ أيام العمل.</p>';
-   el('attendanceTable').innerHTML='<table><thead><tr><th>التاريخ</th><th>الحالة</th><th>الحضور</th><th>انتهاء الشفت</th><th>وقت إضافي</th><th>الإذن</th><th>الخصم</th><th>تعديل</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+   el('attendanceTable').innerHTML='<table><thead><tr><th>التاريخ</th><th>الحالة</th><th>الحضور</th><th>انتهاء الشفت</th><th>وقت إضافي</th><th>الإذن</th><th>خصم الحضور</th><th>تعديل</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+   const deductions=emps.flatMap(e=>(e.manual_deductions||[]).map(d=>({email:e.email,...d})));
+   el('employeeDeductionsTable').innerHTML=deductions.length?'<table><thead><tr><th>الموظف</th><th>اليوم</th><th>سبب الخصم</th><th>قيمة الخصم</th></tr></thead><tbody>'+deductions.map(d=>'<tr><td>'+esc(d.email)+'</td><td>'+esc(d.work_date)+'</td><td>'+esc(d.reason)+'</td><td>'+money(d.amount)+' جنيه</td></tr>').join('')+'</tbody></table>':'<p class="muted">لا توجد خصومات مسجلة في الشهر المحدد.</p>';
    el('employeeAttendanceActions').innerHTML='';
   }else{
    const {data,error}=await db.rpc('employee_my_attendance_month',{p_month:m.value+'-01'});if(error)throw error;
@@ -362,6 +369,14 @@ async function renderAttendance(){
 }
 function pickAttendanceDate(button){const d=button.dataset;el('attendanceEmployee').value=d.user;el('attendanceEditDate').value=d.date;el('attendanceEditTime').value=d.checkin;el('attendanceEditStatus').value=d.status;el('attendanceEditShiftEnd').value=d.shiftEnd;el('attendanceEditOvertimeStart').value=d.overtimeStart;el('attendanceEditOvertimeEnd').value=d.overtimeEnd;el('attendanceEditDate').scrollIntoView({behavior:'smooth',block:'center'})}
 async function attendanceAction(action){try{const {error}=await db.rpc('employee_attendance_action',{p_action:action});if(error)throw error;await renderAttendance()}catch(e){alert('تعذر التسجيل: '+(e.message||e))}}
+async function saveEmployeeDeduction(){
+ if(!isAdmin())return alert('تسجيل الخصم للمدير فقط');
+ const userId=el('deductionEmployee').value,workDate=el('deductionDate').value,reason=el('deductionReason').value.trim(),amount=Number(el('deductionAmount').value);
+ if(!userId||!workDate)return alert('اختر الموظف واليوم');
+ if(!reason)return alert('اكتب سبب الخصم');
+ if(!(amount>0))return alert('أدخل قيمة خصم صحيحة');
+ try{const {error}=await db.rpc('admin_add_employee_deduction',{p_user_id:userId,p_work_date:workDate,p_amount:Number(amount.toFixed(2)),p_reason:reason});if(error)throw error;el('deductionReason').value='';el('deductionAmount').value='';await renderAttendance();alert('تم تسجيل الخصم')}catch(e){alert('تعذر تسجيل الخصم: '+(e.message||e))}
+}
 async function saveAttendanceEdit(){
  const uid=el('attendanceEmployee').value,date=el('attendanceEditDate').value,status=el('attendanceEditStatus').value,time=el('attendanceEditTime').value,note=el('attendanceEditNote').value;
  const shiftEnd=el('attendanceEditShiftEnd').value,overtimeStart=el('attendanceEditOvertimeStart').value,overtimeEnd=el('attendanceEditOvertimeEnd').value;
