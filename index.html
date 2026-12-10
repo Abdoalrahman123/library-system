@@ -839,6 +839,7 @@ async function saveOrder(){
 
   if(!customer)return alert('اكتب اسم العميل');
   if(!editingId&&!draft.length)return alert('أضف كتابًا واحدًا على الأقل');
+  if(draft.some(item=>!String(item.name||'').trim()))return alert('اكتب اسم كل كتاب قبل الحفظ');
   if(!isAdmin()){
     const unknown=draft.filter(d=>!d.book_id&&!findBook(d.name));
     if(unknown.length)return alert('الكتب دي مش موجودة في المخزن: '+unknown.map(d=>'«'+d.name+'»').join('، ')+'\nاطلب من المدير يضيفها.');
@@ -851,7 +852,7 @@ async function saveOrder(){
   try{
     const payload=draft.map(item=>({
       book_id:item.book_id||null,
-      name:item.name,
+      name:String(item.name||'').trim(),
       quantity:Math.max(1,parseInt(item.qty,10)||1)
     }));
 
