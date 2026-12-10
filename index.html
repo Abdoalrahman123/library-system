@@ -281,7 +281,7 @@ html{zoom:.95}
 <section id="missing" class="page hidden"><div class="card"><h2>النواقص</h2><div id="missingTable"></div></div></section>
 <section id="completed" class="page hidden"><div class="card"><h2>تم التسليم</h2><p class="muted">الطلبات التي تم تسليم جميع الكتب والكميات المطلوبة فيها. يمكنك تعديل الطلب أو طباعة الفاتورة.</p><div id="completedTable"></div></div></section>
 <section id="customers" class="page hidden"><div class="card"><h2>العملاء</h2><p class="muted">عليه / له محسوبين على قيمة المُسلَّم (زي صفحة الطلبات). الأسماء المتشابهة (أ/ا، ة/ه) بتتجمّع في عميل واحد.</p><div id="customersTable"></div></div></section>
-<section id="attendance" class="page hidden"><div class="card"><h2>الحضور والانصراف</h2><div class="field"><label>الشهر</label><input id="attendanceMonth" type="month" onchange="renderAttendance()"></div><div id="employeeAttendanceActions" class="actions"></div><div id="attendanceSummary"></div><div id="attendanceTable"></div></div><div class="card admin-only"><h2>تعديل حضور الموظف</h2><div class="grid"><div class="field"><label>الموظف</label><select id="attendanceEmployee"></select></div><div class="field"><label>التاريخ</label><input id="attendanceEditDate" type="date"></div><div class="field"><label>الحالة</label><select id="attendanceEditStatus"><option value="present">حاضر</option><option value="absent">غياب</option><option value="excused">إذن معتمد</option></select></div><div class="field"><label>وقت الحضور</label><input id="attendanceEditTime" type="time"></div><div class="field"><label>نهاية الشفت</label><input id="attendanceEditShiftEnd" type="time"></div><div class="field"><label>بداية الإضافي</label><input id="attendanceEditOvertimeStart" type="time"></div><div class="field"><label>نهاية الإضافي</label><input id="attendanceEditOvertimeEnd" type="time"></div><div class="field"><label>ملاحظة</label><input id="attendanceEditNote"></div></div><button onclick="saveAttendanceEdit()">حفظ تعديل الحضور</button></div><div class="card admin-only"><h2>تسجيل خصم للموظف</h2><p class="muted">سجل سبب الخصم وقيمته. يظهر السجل وإجمالي الخصم للمدير فقط.</p><div class="grid"><div class="field"><label>الموظف</label><select id="deductionEmployee"></select></div><div class="field"><label>اليوم</label><input id="deductionDate" type="date"></div><div class="field"><label>سبب الخصم</label><input id="deductionReason" placeholder="اكتب سبب الخصم"></div><div class="field"><label>قيمة الخصم بالجنيه</label><input id="deductionAmount" type="number" min="0.01" step="0.01" placeholder="مثال 50"></div></div><button class="red" onclick="saveEmployeeDeduction()">تسجيل الخصم</button><div id="employeeDeductionsTable" style="margin-top:14px"></div></div></section>
+<section id="attendance" class="page hidden"><div class="card"><h2>الحضور والانصراف</h2><div class="field"><label>الشهر</label><input id="attendanceMonth" type="month" onchange="renderAttendance()"></div><div id="employeeAttendanceActions" class="actions"></div><div id="attendanceSummary"></div><div id="attendanceTable"></div></div><div class="card admin-only"><h2>تعديل حضور الموظف</h2><div class="grid"><div class="field"><label>الموظف</label><select id="attendanceEmployee" onchange="loadManagerPermissionIntervals(true)"></select></div><div class="field"><label>التاريخ</label><input id="attendanceEditDate" type="date" onchange="loadManagerPermissionIntervals(true)"></div><div class="field"><label>الحالة</label><select id="attendanceEditStatus"><option value="present">حاضر</option><option value="absent">غياب</option><option value="excused">إذن معتمد</option></select></div><div class="field"><label>وقت الحضور</label><input id="attendanceEditTime" type="time"></div><div class="field"><label>نهاية الشفت</label><input id="attendanceEditShiftEnd" type="time"></div><div class="field"><label>بداية الإضافي</label><input id="attendanceEditOvertimeStart" type="time"></div><div class="field"><label>نهاية الإضافي</label><input id="attendanceEditOvertimeEnd" type="time"></div><div class="field"><label>ملاحظة</label><input id="attendanceEditNote"></div></div><button onclick="saveAttendanceEdit()">حفظ تعديل الحضور</button><div class="permission-editor" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)"><h3>تحديد وقت الإذن والعودة</h3><div class="grid"><div class="field"><label>فترة الإذن المسجلة</label><select id="permissionIntervalSelect" onchange="selectManagerPermissionInterval()"></select></div><div class="field"><label>وقت أخذ الإذن</label><input id="permissionStartTime" type="time" onchange="updatePermissionDuration()"></div><div class="field"><label>وقت الرجوع</label><input id="permissionEndTime" type="time" onchange="updatePermissionDuration()"></div></div><div id="permissionDurationDisplay" class="muted" style="margin:8px 0">اختر اليوم والموظف، ثم حدد وقت الخروج والعودة.</div><div class="actions"><button class="gray" type="button" onclick="saveManagerPermission(true)">إضافة فترة إذن</button><button type="button" onclick="saveManagerPermission(false)">حفظ الفترة المختارة</button><button class="gray" type="button" onclick="loadManagerPermissionIntervals(true)">تحديث الفترات</button></div></div></div><div class="card admin-only"><h2>تسجيل خصم للموظف</h2><p class="muted">سجل سبب الخصم وقيمته. يظهر السجل وإجمالي الخصم للمدير فقط.</p><div class="grid"><div class="field"><label>الموظف</label><select id="deductionEmployee"></select></div><div class="field"><label>اليوم</label><input id="deductionDate" type="date"></div><div class="field"><label>سبب الخصم</label><input id="deductionReason" placeholder="اكتب سبب الخصم"></div><div class="field"><label>قيمة الخصم بالجنيه</label><input id="deductionAmount" type="number" min="0.01" step="0.01" placeholder="مثال 50"></div></div><button class="red" onclick="saveEmployeeDeduction()">تسجيل الخصم</button><div id="employeeDeductionsTable" style="margin-top:14px"></div></div></section>
 <section id="withdrawals" class="page hidden admin-only"><div class="card"><h2>سحب فلوس</h2>
 <div class="summary" style="margin-bottom:14px"><div class="metric">إجمالي المدفوع: <b id="withdrawPaid">0.00</b></div><div class="metric">إجمالي المسحوب: <b id="withdrawTotal">0.00</b></div><div class="metric">المبالغ المُعادة: <b id="withdrawReturned">0.00</b></div><div class="metric">الرصيد الحالي: <b id="withdrawBalance">0.00</b></div></div>
 <p class="muted staff-only"><b>السحب للمدير فقط.</b> تقدر تشوف الرصيد وسجل السحب بس.</p>
@@ -343,6 +343,8 @@ async function renderAttendance(){
    const deductions=emps.flatMap(e=>(e.manual_deductions||[]).map(d=>({email:e.email,...d})));
    el('employeeDeductionsTable').innerHTML=deductions.length?'<table><thead><tr><th>الموظف</th><th>اليوم</th><th>سبب الخصم</th><th>قيمة الخصم</th></tr></thead><tbody>'+deductions.map(d=>'<tr><td>'+esc(d.email)+'</td><td>'+esc(d.work_date)+'</td><td>'+esc(d.reason)+'</td><td>'+money(d.amount)+' جنيه</td></tr>').join('')+'</tbody></table>':'<p class="muted">لا توجد خصومات مسجلة في الشهر المحدد.</p>';
    el('employeeAttendanceActions').innerHTML='';
+   if(!el('attendanceEditDate').value)el('attendanceEditDate').value=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+   await loadManagerPermissionIntervals(false);
   }else{
    const {data,error}=await db.rpc('employee_my_attendance_month',{p_month:m.value+'-01'});if(error)throw error;
    const days=data?.days||[],today=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -367,7 +369,54 @@ async function renderAttendance(){
   }
  }catch(e){el('attendanceTable').innerHTML='<p class="negative">تعذر تحميل سجل الحضور: '+esc(e.message||String(e))+'</p>'}
 }
-function pickAttendanceDate(button){const d=button.dataset;el('attendanceEmployee').value=d.user;el('attendanceEditDate').value=d.date;el('attendanceEditTime').value=d.checkin;el('attendanceEditStatus').value=d.status;el('attendanceEditShiftEnd').value=d.shiftEnd;el('attendanceEditOvertimeStart').value=d.overtimeStart;el('attendanceEditOvertimeEnd').value=d.overtimeEnd;el('attendanceEditDate').scrollIntoView({behavior:'smooth',block:'center'})}
+function pickAttendanceDate(button){const d=button.dataset;el('attendanceEmployee').value=d.user;el('attendanceEditDate').value=d.date;el('attendanceEditTime').value=d.checkin;el('attendanceEditStatus').value=d.status;el('attendanceEditShiftEnd').value=d.shiftEnd;el('attendanceEditOvertimeStart').value=d.overtimeStart;el('attendanceEditOvertimeEnd').value=d.overtimeEnd;loadManagerPermissionIntervals(true);el('attendanceEditDate').scrollIntoView({behavior:'smooth',block:'center'})}
+let managerPermissionContext='';
+async function loadManagerPermissionIntervals(force=false,preferredId=''){
+ if(!isAdmin())return;
+ const userId=el('attendanceEmployee')?.value,date=el('attendanceEditDate')?.value,select=el('permissionIntervalSelect');
+ if(!userId||!date||!select)return;
+ const context=userId+'|'+date;
+ if(!force&&managerPermissionContext===context)return;
+ try{
+  const current=preferredId||select.value;
+  const {data,error}=await db.rpc('admin_get_attendance_permissions',{p_user_id:userId,p_work_date:date});
+  if(error)throw error;
+  const intervals=Array.isArray(data)?data:[];
+  select.innerHTML='<option value="">فترة جديدة</option>'+intervals.map(p=>'<option value="'+esc(p.id)+'" data-start="'+esc(p.started_at||'')+'" data-end="'+esc(p.ended_at||'')+'">'+esc(p.started_at||'--:--')+' إلى '+esc(p.ended_at||'مفتوح')+'</option>').join('');
+  const wanted=intervals.some(p=>p.id===current)?current:'';
+  select.value=wanted;managerPermissionContext=context;
+  if(wanted)selectManagerPermissionInterval();
+  else{el('permissionStartTime').value='';el('permissionEndTime').value='';updatePermissionDuration()}
+ }catch(e){el('permissionDurationDisplay').textContent='تعذر تحميل فترات الإذن: '+(e.message||e)}
+}
+function selectManagerPermissionInterval(){
+ const option=el('permissionIntervalSelect')?.selectedOptions?.[0];
+ el('permissionStartTime').value=option?.dataset.start||'';
+ el('permissionEndTime').value=option?.dataset.end||'';
+ updatePermissionDuration();
+}
+function updatePermissionDuration(){
+ const start=el('permissionStartTime')?.value,end=el('permissionEndTime')?.value,box=el('permissionDurationDisplay');
+ if(!start||!end){box.textContent='اختر وقت بداية الإذن ووقت الرجوع.';return}
+ const a=start.split(':').map(Number),b=end.split(':').map(Number),mins=(b[0]*60+b[1])-(a[0]*60+a[1]);
+ if(mins<=0){box.textContent='وقت الرجوع لازم يكون بعد وقت أخذ الإذن.';return}
+ box.textContent='مدة الإذن: '+Math.floor(mins/60)+' ساعة و'+(mins%60)+' دقيقة.';
+}
+async function saveManagerPermission(addNew){
+ if(!isAdmin())return alert('تعديل أوقات الإذن للمدير فقط');
+ const userId=el('attendanceEmployee').value,date=el('attendanceEditDate').value;
+ const intervalId=el('permissionIntervalSelect').value||null,start=el('permissionStartTime').value,end=el('permissionEndTime').value;
+ if(!userId||!date)return alert('اختر الموظف واليوم');
+ if(!start||!end)return alert('أدخل وقت أخذ الإذن ووقت الرجوع');
+ if(!addNew&&!intervalId)return alert('اختر فترة مسجلة أو اضغط «إضافة فترة إذن»');
+ try{
+  const {data,error}=await db.rpc('admin_save_attendance_permission',{p_interval_id:addNew?null:intervalId,p_user_id:userId,p_work_date:date,p_started_time:start,p_ended_time:end});
+  if(error)throw error;
+  await loadManagerPermissionIntervals(true,data?.id||null);
+  await renderAttendance();
+  alert(addNew?'تمت إضافة فترة الإذن':'تم حفظ وقت الإذن والعودة');
+ }catch(e){alert('تعذر حفظ وقت الإذن: '+(e.message||e))}
+}
 async function attendanceAction(action){try{const {error}=await db.rpc('employee_attendance_action',{p_action:action});if(error)throw error;await renderAttendance()}catch(e){alert('تعذر التسجيل: '+(e.message||e))}}
 async function saveEmployeeDeduction(){
  if(!isAdmin())return alert('تسجيل الخصم للمدير فقط');
