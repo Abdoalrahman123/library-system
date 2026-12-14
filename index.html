@@ -840,9 +840,12 @@ async function saveOrder(){
   if(!customer)return alert('اكتب اسم العميل');
   if(!editingId&&!draft.length)return alert('أضف كتابًا واحدًا على الأقل');
   if(draft.some(item=>!String(item.name||'').trim()))return alert('اكتب اسم كل كتاب قبل الحفظ');
-  if(!isAdmin()){
-    const unknown=draft.filter(d=>!d.book_id&&!findBook(d.name));
-    if(unknown.length)return alert('الكتب دي مش موجودة في المخزن: '+unknown.map(d=>'«'+d.name+'»').join('، ')+'\nاطلب من المدير يضيفها.');
+  const unknown=draft.filter(d=>!d.book_id&&!findBook(d.name));
+  if(unknown.length){
+    const names=unknown.map(d=>'«'+d.name+'»').join('، ');
+    return alert(isAdmin()
+      ?'الكتب دي مش موجودة في المخزن: '+names+'\nأضف كل كتاب وحدد سعره من صفحة المخزن، ثم احفظ الطلب.'
+      :'الكتب دي مش موجودة في المخزن: '+names+'\nاطلب من المدير إضافتها وتحديد سعرها أولًا.');
   }
 
 
