@@ -1,0 +1,109 @@
+// Offline regression checks. No real users or network. Run: node tests/core.cjs
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync(__dirname+'/../index.html','utf8');
+const scripts=[...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
+const ids=[...html.split('<script')[0].matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
+assert.equal(new Set(ids).size,ids.length);
+function field(){
+  return {innerHTML:'',value:'',checked:false,disabled:false,dataset:{},children:[],
+    replaceChildren(){this.innerHTML=''},addEventListener(){},appendChild(c){this.children.push(c)},
+    querySelectorAll(){return []},querySelector(){return null},checkValidity(){return true},
+    focus(){},classList:{contains(){return true},add(){},remove(){}}
+  };
+}
+const nodes=Object.fromEntries([...ids,'completedSearch','completedResults'].map(i=>[i,field()]));
+const document={body:field(),getElementById:i=>nodes[i],createElement:field,addEventListener(){},querySelectorAll(){return []},querySelector(){return null}};
+class TestDate extends Date{constructor(...args){super(...(args.length?args:['2026-12-18T07:01:00Z']))}}
+const context=vm.createContext({document,Date:TestDate,console,setTimeout(){},setInterval(){},clearTimeout(){}});
+context.window=context;
+function fakeClient(){
+  const book={name:'رياضة ١',price:25,stock:1,id:'b1'};
+  const item={id:'i1',books:book,book_id:book.id,quantity:3,unit_price:25,allocated:2,delivered_qty:2,printed_qty:2,missing:1};
+  const base={id:'o1',order_no:1,order_items:[item],customer_name:'عميل أ',paid:35,created_at:'2026-12-17T22:05:00Z'};
+  const done={...base,id:'o2',order_no:2,paid:100,customer_name:'عميل ب',order_items:[{...item,id:'i2',allocated:3,delivered_qty:3,missing:0}]};
+  const tables={books:[book],orders:[base,done],withdrawals:[{id:'w1',amount:10,created_at:base.created_at}]};
+  const order={order_no:1,customer_name:'عميل أ',copies:3,total:75,delivered:50,net_paid:35,due:15,created_at:base.created_at};
+  const day={work_date:'2026-12-18',order_count:2,orders:[order,{...order,customer_name:'عميل ب',order_no:2,delivered:75,net_paid:100,due:0}]};
+  const person={user_id:'s1',role:'staff',email:'staff@example.test',days:[day]};
+  const att={...person,monthly_salary:1500,hourly_rate:5,attendance_deduction_total:80,permission_deduction_total:0,manual_deduction_total:5,
+    salary_history:[{effective_from:'2026-12-01',monthly_salary:2160},{effective_from:'2026-12-18',monthly_salary:1500}],
+    days:[{work_date:'2026-12-17',monthly_salary_for_day:2160,attendance_deduction:80,status:'غياب',note:'ملاحظة محفوظة'}]};
+  window.calls=[];window.alerts=[];window.alert=m=>alerts.push(m);window.confirm=()=>true;
+  window.testRole='admin';
+  let arrived=false,authCallback;
+  const client={
+    auth:{getSession:async()=>({data:{session:{}}}),onAuthStateChange:f=>authCallback=f,signOut:async()=>authCallback('SIGNED_OUT'),signInWithPassword:async()=>({})},
+    from(name){return {select(){return this},order(){return this},range:async()=>({data:tables[name],count:tables[name].length})}},
+    channel(){return this},on(){return this},subscribe(){return this},removeChannel(){},
+    async rpc(n,args){
+      window.calls.push([n,args]);
+      if(n==='app_role')return {data:window.testRole};
+      if(n==='admin_order_activity_month')return {data:{employees:args.p_month==='2026-12-01'?[person,{email:'غير محدد',days:[{...day,work_date:'2026-12-17',orders:[{...order,order_no:4,due:0,net_paid:50}]}]}]:[]}};
+      if(n==='employee_my_order_activity_month')return {data:person};
+      if(n==='admin_attendance_month_with_deductions')return {data:{employees:[att]}};
+      if(n==='employee_my_attendance_month')return {data:{days:arrived?[{work_date:'2026-12-18',check_in_at:'2026-12-18T07:00:00Z',status:'حاضر'}]:[]}};
+      if(n==='employee_attendance_action')arrived=true;
+      return {data:[]};
+    }
+  };
+  window.supabase={createClient:()=>client};
+}
+const run=s=>vm.runInContext(s,context);
+run('('+fakeClient.toString()+')()');
+scripts.forEach(run);
+const tick=()=>new Promise(resolve=>setImmediate(resolve));
+const values=()=>[...nodes.orderActivitySummary.innerHTML.matchAll(/<b>(.*?)<\/b>/g)].map(m=>m[1]);
+(async()=>{
+ await tick();
+ assert.equal(nodes.homeBalance.textContent,'125.00');
+ for(const id of ['orders','inventory','missing','customers','completed','withdrawals','home','orderActivity']){context.show(id);await tick()}
+ for(const markup of [html.split('<script')[0],...Object.values(nodes).map(n=>n.innerHTML)]){
+   for(const [,code] of markup.matchAll(/ on(?:click|input|change|submit|keydown|focus)="([^"]*)"/g))new Function('event',code);
+ }
+ assert.match(nodes.ordersTable.innerHTML,/عميل أ/);
+ assert.match(nodes.completedResults.innerHTML,/عميل ب/);
+ assert.deepEqual(values(),['3','9','225.00','15.00']);
+ nodes.activityOwner.value='s1';context.drawActivity();
+ assert.deepEqual(values(),['2','6','150.00','15.00']);
+ assert.match(nodes.orderActivityTable.innerHTML,/عليه 15.00 جنيه/);
+ assert.match(nodes.orderActivityTable.innerHTML,/باقي عند التسليم 25.00/);
+ nodes.activityDue.checked=true;context.drawActivity();
+ assert.deepEqual(values(),['1','3','75.00','15.00']);
+ assert.doesNotMatch(nodes.orderActivityTable.innerHTML,/عميل ب/);
+ nodes.activityDay.value='2026-12-17';context.drawActivity();
+ assert.deepEqual(values(),['0','0','0.00','0.00']);
+ nodes.activityDay.value='';nodes.orderActivityMonth.value='2026-11';
+ await context.renderOrderActivity();
+ assert.match(nodes.orderActivityTable.innerHTML,/مفيش/);
+ await context.renderAttendance();
+ assert.match(nodes.attendanceTable.innerHTML,/85.00/);
+ assert.match(nodes.attendanceTable.innerHTML,/2160.00/);
+ assert.match(nodes.attendanceTable.innerHTML,/data-note="ملاحظة محفوظة"/);
+ assert.equal(context.orderFinancials({paid:.3,order_items:[{quantity:3,unit_price:.1,delivered_qty:3}]}).due,0);
+ assert.equal(context.orderFinancials({paid:80,balance_returned_amount:30,order_items:[{quantity:3,unit_price:20,delivered_qty:3}]}).due,10);
+ assert.equal(context.parseNum('١٬٢٣٤٫٥٠'),1234.5);
+ assert.equal(context.findBook('رياضة 1').id,'b1');
+ context.editOrder('o1');
+ assert.equal(context.bookForLine({book_id:'b1'}).stock,3);
+ context.newOrder();
+ nodes.customer.value='اختبار';
+ nodes.lines.querySelectorAll=selector=>selector==='tr'?[{querySelector:s=>({value:s==='.line-book-input'?'رياضة ١':'2'})}]:[];
+ nodes.paid.checkValidity=()=>false;await context.saveOrder();
+ assert(!context.calls.some(([n])=>n==='save_library_order_v3'));
+ nodes.paid.checkValidity=()=>true;
+ await Promise.all([context.saveOrder(),context.saveOrder()]);
+ assert.equal(context.calls.filter(([n])=>n==='save_library_order_v3').length,1);
+ await context.logout();context.testRole='staff';await context.startApp();
+ assert.equal(nodes.attendanceTable.innerHTML,'');
+ nodes.orderActivityMonth.value='2026-12';nodes.activityOwner.value='';
+ await context.renderOrderActivity();
+ assert.deepEqual(values(),['2','6','150.00','15.00']);
+ await context.renderAttendance();
+ assert.match(nodes.employeeAttendanceActions.innerHTML,/action="arrive"/);
+ await context.attendanceAction('arrive');
+ assert.match(nodes.employeeAttendanceActions.innerHTML,/action="permission"/);
+ assert.match(nodes.attendanceTable.innerHTML,/حاضر/);
+ nodes.attendanceMonth.value='2026-11';await context.renderAttendance();
+ assert.doesNotMatch(nodes.employeeAttendanceActions.innerHTML,/data-attendance-action/);
+ console.log('PASS: page renderers, totals, staff, filters, salary, Friday, receipts, duplicate saves');
+})().catch(e=>{console.error(e);process.exitCode=1});
