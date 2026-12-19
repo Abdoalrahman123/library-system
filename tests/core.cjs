@@ -5,10 +5,13 @@ const scripts=[...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[
 const ids=[...html.split('<script')[0].matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(new Set(ids).size,ids.length);
 function field(){
+  const classes=new Set(),attributes=new Map();
   return {innerHTML:'',value:'',checked:false,disabled:false,dataset:{},children:[],
     replaceChildren(){this.innerHTML=''},addEventListener(){},appendChild(c){this.children.push(c)},
     querySelectorAll(){return []},querySelector(){return null},checkValidity(){return true},
-    focus(){},classList:{contains(){return true},add(){},remove(){}}
+    focus(){},setAttribute(k,v){attributes.set(k,v)},getAttribute(k){return attributes.get(k)},
+    classList:{contains:c=>classes.has(c),add:c=>classes.add(c),remove:c=>classes.delete(c),
+      toggle(c,on){if(on)classes.add(c);else classes.delete(c)}}
   };
 }
 const nodes=Object.fromEntries([...ids,'completedSearch','completedResults'].map(i=>[i,field()]));
@@ -56,6 +59,25 @@ const values=()=>[...nodes.orderActivitySummary.innerHTML.matchAll(/<b>(.*?)<\/b
 (async()=>{
  await tick();
  assert.equal(nodes.homeBalance.textContent,'125.00');
+ assert.match(nodes.deliveryProgress.innerHTML,/50%/);
+ assert.match(nodes.recentOrders.innerHTML,/عميل أ/);
+ context.toggleMenu(true);
+ assert.equal(nodes.menuToggle.getAttribute('aria-expanded'),'true');
+ context.browseOrders(true,2);
+ assert.equal(nodes.menuToggle.getAttribute('aria-expanded'),'false');
+ assert.equal(nodes.completedSearch.value,'#2');
+ assert.equal(context.orderMatches({order_no:22},'#2'),false);
+ assert.match(nodes.completedResults.innerHTML,/عميل ب/);
+ context.browseOrders(true);
+ nodes.customerSearch.value='عميل ب';context.renderCustomers();
+ assert.doesNotMatch(nodes.customersTable.innerHTML,/عميل أ/);
+ nodes.customerSearch.value='';
+ nodes.stockSearch.value='غير موجود';context.renderInventory();
+ assert.doesNotMatch(nodes.inventoryTable.innerHTML,/رياضة/);
+ nodes.stockSearch.value='';
+ nodes.loginPassword.type='password';context.togglePassword();
+ assert.equal(nodes.loginPassword.type,'text');
+ context.togglePassword();assert.equal(nodes.loginPassword.type,'password');
  for(const id of ['orders','inventory','missing','customers','completed','withdrawals','home','orderActivity']){context.show(id);await tick()}
  for(const markup of [html.split('<script')[0],...Object.values(nodes).map(n=>n.innerHTML)]){
    for(const [,code] of markup.matchAll(/ on(?:click|input|change|submit|keydown|focus)="([^"]*)"/g))new Function('event',code);
