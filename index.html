@@ -364,6 +364,20 @@ td .share-btn{background:#e2f6ee;color:#006b48}
 .auth-area [data-install]:hover{background:#f0f5fe;box-shadow:none}
 #installDialog ol{padding-inline-start:20px}
 @media(display-mode:standalone){[data-install]{display:none!important}}
+#chargeEditor,#stockDialog{color:var(--text);padding:24px;border:none;border-radius:18px;width:min(94vw,460px)}
+#chargeEditor::backdrop,#stockDialog::backdrop{background:#071c3c99}
+#chargeEditor .field,#stockDialog .field{margin-block:14px}
+.my-charges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}
+.my-charges div{background:#f0f5fc;color:#36527b;border-radius:14px;padding:14px}
+.my-charges div:first-child{background:#123975;color:white}
+.my-charges b{display:block;font-size:21px;font-variant-numeric:tabular-nums;margin-top:6px}
+#employeeAttendanceActions:not(:empty){padding:16px;border-radius:14px;background:#edf6ff}
+#employeeAttendanceActions p{margin:0}
+#employeeAttendanceActions strong{flex-basis:100%;color:#0c3a78}
+body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%;padding:16px 22px}
+#employeeDeductionsTable td{overflow-wrap:anywhere}
+#termChoices [aria-pressed=false]{background:#edf4ff;color:#11458d}
+@media(max-width:760px){.my-charges{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.my-charges b{font-size:17px}}
 </style>
 </head>
 <body data-view="home">
@@ -500,6 +514,7 @@ td .share-btn{background:#e2f6ee;color:#006b48}
   <div class="nav-foot"><button type="button" data-install onclick="installApp()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>تثبيت البرنامج</button><button type="button" class="logout" onclick="logout()"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5V3H4v18h11v-2m-5-7h11m-4-4 4 4-4 4"/></svg><span id="roleLabel">خروج</span></button></div>
  </nav>
 <section id="home" class="page">
+<button class="staff-only today-link" onclick="openToday()">الحضور والانصراف · تسجيل اليوم ومراجعة خصوماتك ←</button>
  <div class="kpis">
   <div class="kpi"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="8" width="16" height="11" rx="2.5"/><path d="M16 13.5h.01"/></svg></i><span>الرصيد الحالي (ج.م)</span><b id="homeBalance">—</b></div>
   <div class="kpi"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 12h.01M17.5 12h.01"/></svg></i><span>إجمالي المدفوع (ج.م)</span><b id="homePaid">—</b></div>
@@ -561,6 +576,13 @@ td .share-btn{background:#e2f6ee;color:#006b48}
   <p class="muted">النطاق الفاضي يعني كل الصفحات. مثال <bdi>1-3,5</bdi>. كل نسخة بتبدأ على ورقة جديدة. الملفات ورقم واتساب على جهازك فقط، وبيتحفظ اسم البند وإعداداته مع الطلب. اطبع الملفات قبل ما تقفل الصفحة أو تبدأ أوردر جديد.</p>
  </div>
 </section>
+<dialog id="stockDialog" aria-labelledby="stockHeading">
+<div class="job-head"><h2 id="stockHeading">إضافة إلى الترم الثاني</h2><button type="button" class="gray" onclick="document.getElementById('stockDialog').close()" aria-label="إغلاق">✕</button></div>
+<div class="field"><label for="stockLabel">اسم الصنف</label><input id="stockLabel" required></div>
+<div class="field"><label for="stockCopies">عدد النسخ الجاهزة للمخزن</label><input id="stockCopies" type="number" min="0" step="1" required placeholder="اكتب صفر لتسجيل السعر فقط"></div>
+<p id="stockUnit"></p><p class="muted">اكتب عدد النسخ الإضافية للمخزن فقط. نسخ أوردر العميل مش هتتضاف تلقائيًا.</p>
+<button type="button" onclick="submitOnce(this,PrintDesk.storeBook)">حفظ في المخزن</button>
+</dialog>
 <dialog id="shareDialog" aria-labelledby="shareTitle">
  <div class="job-head"><h2 id="shareTitle">فاتورة العميل</h2><button class="gray" onclick="document.getElementById('shareDialog').close()" aria-label="إغلاق">✕</button></div>
  <textarea id="shareText" readonly aria-label="نص الفاتورة"></textarea>
@@ -589,6 +611,12 @@ td .share-btn{background:#e2f6ee;color:#006b48}
 <div id="ordersTable"></div></div></section>
 
 <section id="inventory" class="page hidden"><div class="card"><h2>المخزن</h2>
+<div class="actions" id="termChoices">
+<button type="button" id="term1" onclick="chooseTerm(1)">الترم الأول</button>
+<button type="button" id="term2" onclick="chooseTerm(2)">الترم الثاني</button>
+<span id="termCount" class="muted"></span>
+</div>
+<p class="muted">الأصناف الجديدة بتتحفظ في الترم الثاني. اختار الصنف الموجود لتعديل سعره أو زيادة كميته في نفس الترم.</p>
 <div class="grid">
 <div class="field"><label for="invName">اسم الكتاب</label><input id="invName" autocomplete="off" oninput="inventorySearch(this.value)" onfocus="inventorySearch(this.value)" onkeydown="inventoryKey(event)"><div id="invSuggest" class="suggest hidden"></div></div>
 <div class="field"><label for="invQty">الكمية الحالية</label><input id="invQty" type="number" min="0" step="1"></div>
@@ -618,7 +646,15 @@ td .share-btn{background:#e2f6ee;color:#006b48}
   <p class="muted admin-only">الطلبات القديمة من غير اسم مسجّل بتظهر تحت «غير محدد» وبتدخل في الإجمالي عند اختيار كل الحسابات.</p>
  </div>
 </section>
-<section id="attendance" class="page hidden"><div class="card"><h2>الحضور والانصراف</h2><div class="field"><label for="attendanceMonth">الشهر</label><input id="attendanceMonth" type="month" onchange="renderAttendance()"></div><div id="employeeAttendanceActions" class="actions"></div><div id="attendanceSummary"></div><div id="attendanceTable"></div></div><div class="card admin-only"><h2>تعديل حضور الموظف</h2><div class="grid"><div class="field"><label for="attendanceEmployee">الموظف</label><select id="attendanceEmployee" onchange="loadManagerPermissionIntervals(true)"></select></div><div class="field"><label for="attendanceEditDate">التاريخ</label><input id="attendanceEditDate" type="date" onchange="loadManagerPermissionIntervals(true)"></div><div class="field"><label for="attendanceEditStatus">الحالة</label><select id="attendanceEditStatus"><option value="present">حاضر</option><option value="absent">غياب</option><option value="excused">إذن معتمد</option></select></div><div class="field"><label for="attendanceEditTime">وقت الحضور</label><input id="attendanceEditTime" type="time" step="1"></div><div class="field"><label for="attendanceEditShiftEnd">نهاية الشفت</label><input id="attendanceEditShiftEnd" type="time"></div><div class="field"><label for="attendanceEditOvertimeStart">بداية الإضافي</label><input id="attendanceEditOvertimeStart" type="time"></div><div class="field"><label for="attendanceEditOvertimeEnd">نهاية الإضافي</label><input id="attendanceEditOvertimeEnd" type="time"></div><div class="field"><label for="attendanceEditNote">ملاحظة</label><input id="attendanceEditNote"></div></div><button onclick="submitOnce(this,saveAttendanceEdit)">حفظ تعديل الحضور</button><div class="permission-editor" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)"><h3>تحديد وقت الإذن والعودة</h3><div class="grid"><div class="field"><label for="permissionIntervalSelect">فترة الإذن المسجلة</label><select id="permissionIntervalSelect" onchange="selectManagerPermissionInterval()"></select></div><div class="field"><label for="permissionStartTime">وقت أخذ الإذن</label><input id="permissionStartTime" type="time" onchange="updatePermissionDuration()"></div><div class="field"><label for="permissionEndTime">وقت الرجوع</label><input id="permissionEndTime" type="time" onchange="updatePermissionDuration()"></div></div><div id="permissionDurationDisplay" class="muted" style="margin:8px 0">اختر اليوم والموظف، ثم حدد وقت الخروج والعودة.</div><div class="actions"><button class="gray" type="button" onclick="saveManagerPermission(true)">إضافة فترة إذن</button><button type="button" onclick="saveManagerPermission(false)">حفظ الفترة المختارة</button><button class="gray" type="button" onclick="loadManagerPermissionIntervals(true)">تحديث الفترات</button></div></div></div><div class="card admin-only"><h2>تسجيل خصم للموظف</h2><p class="muted">سجل سبب الخصم وقيمته. يظهر السجل وإجمالي الخصم للمدير فقط.</p><div class="grid"><div class="field"><label for="deductionEmployee">الموظف</label><select id="deductionEmployee"></select></div><div class="field"><label for="deductionDate">اليوم</label><input id="deductionDate" type="date"></div><div class="field"><label for="deductionReason">سبب الخصم</label><input id="deductionReason" placeholder="اكتب سبب الخصم"></div><div class="field"><label for="deductionAmount">قيمة الخصم بالجنيه</label><input id="deductionAmount" type="number" min="0.01" step="0.01" placeholder="مثال 50"></div></div><button class="red" onclick="submitOnce(this,saveEmployeeDeduction)">تسجيل الخصم</button><div id="employeeDeductionsTable" style="margin-top:14px"></div></div></section>
+<section id="attendance" class="page hidden"><div class="card"><h2>الحضور والانصراف</h2><div class="field"><label for="attendanceMonth">الشهر</label><input id="attendanceMonth" type="month" onchange="renderAttendance()"></div><div id="employeeAttendanceActions" class="actions"></div><div id="attendanceSummary"></div><div id="attendanceTable"></div></div><div class="card admin-only"><h2>تعديل حضور الموظف</h2><div class="grid"><div class="field"><label for="attendanceEmployee">الموظف</label><select id="attendanceEmployee" onchange="loadManagerPermissionIntervals(true)"></select></div><div class="field"><label for="attendanceEditDate">التاريخ</label><input id="attendanceEditDate" type="date" onchange="loadManagerPermissionIntervals(true)"></div><div class="field"><label for="attendanceEditStatus">الحالة</label><select id="attendanceEditStatus"><option value="present">حاضر</option><option value="absent">غياب</option><option value="excused">إذن معتمد</option></select></div><div class="field"><label for="attendanceEditTime">وقت الحضور</label><input id="attendanceEditTime" type="time" step="1"></div><div class="field"><label for="attendanceEditShiftEnd">نهاية الشفت</label><input id="attendanceEditShiftEnd" type="time"></div><div class="field"><label for="attendanceEditOvertimeStart">بداية الإضافي</label><input id="attendanceEditOvertimeStart" type="time"></div><div class="field"><label for="attendanceEditOvertimeEnd">نهاية الإضافي</label><input id="attendanceEditOvertimeEnd" type="time"></div><div class="field"><label for="attendanceEditNote">ملاحظة</label><input id="attendanceEditNote"></div></div><button onclick="submitOnce(this,saveAttendanceEdit)">حفظ تعديل الحضور</button><div class="permission-editor" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)"><h3>تحديد وقت الإذن والعودة</h3><div class="grid"><div class="field"><label for="permissionIntervalSelect">فترة الإذن المسجلة</label><select id="permissionIntervalSelect" onchange="selectManagerPermissionInterval()"></select></div><div class="field"><label for="permissionStartTime">وقت أخذ الإذن</label><input id="permissionStartTime" type="time" onchange="updatePermissionDuration()"></div><div class="field"><label for="permissionEndTime">وقت الرجوع</label><input id="permissionEndTime" type="time" onchange="updatePermissionDuration()"></div></div><div id="permissionDurationDisplay" class="muted" style="margin:8px 0">اختر اليوم والموظف، ثم حدد وقت الخروج والعودة.</div><div class="actions"><button class="gray" type="button" onclick="saveManagerPermission(true)">إضافة فترة إذن</button><button type="button" onclick="saveManagerPermission(false)">حفظ الفترة المختارة</button><button class="gray" type="button" onclick="loadManagerPermissionIntervals(true)">تحديث الفترات</button></div></div></div><div class="card admin-only"><h2>تسجيل خصم للموظف</h2><p class="muted">الموظف بيشوف قيمة الخصم. السبب والتعديل والمسح للمدير فقط.</p><div class="grid"><div class="field"><label for="deductionEmployee">الموظف</label><select id="deductionEmployee"></select></div><div class="field"><label for="deductionDate">اليوم</label><input id="deductionDate" type="date"></div><div class="field"><label for="deductionReason">سبب الخصم</label><input id="deductionReason" placeholder="اكتب سبب الخصم"></div><div class="field"><label for="deductionAmount">قيمة الخصم بالجنيه</label><input id="deductionAmount" type="number" min="0.01" step="0.01" placeholder="مثال 50"></div></div><button class="red" onclick="submitOnce(this,saveEmployeeDeduction)">تسجيل الخصم</button><div id="employeeDeductionsTable" style="margin-top:14px"></div></div></section>
+<dialog id="chargeEditor" aria-labelledby="chargeHeading">
+ <div class="job-head"><h2 id="chargeHeading">تعديل الخصم اليدوي</h2><button type="button" class="gray" onclick="resetCharge()" aria-label="إغلاق">✕</button></div>
+ <p id="chargeOwner"></p>
+ <div class="field"><label for="chargeDate">يوم الخصم</label><input id="chargeDate" type="date" required></div>
+ <div class="field"><label for="chargeNote">سبب الخصم</label><input id="chargeNote" required></div>
+ <div class="field"><label for="chargeAmount">المبلغ بالجنيه</label><input id="chargeAmount" type="number" min="0.01" step="0.01" required></div>
+ <div class="actions"><button type="button" onclick="submitOnce(this,()=>changeCharge())">حفظ التعديل</button><button type="button" class="gray" onclick="resetCharge()">إلغاء</button></div>
+</dialog>
 <section id="withdrawals" class="page hidden admin-only"><div class="card"><h2>سحب فلوس</h2>
 <div class="summary" style="margin-bottom:14px"><div class="metric">إجمالي المدفوع: <b id="withdrawPaid">0.00</b></div><div class="metric">إجمالي المسحوب: <b id="withdrawTotal">0.00</b></div><div class="metric">المبالغ المُعادة: <b id="withdrawReturned">0.00</b></div><div class="metric">الرصيد الحالي: <b id="withdrawBalance">0.00</b></div></div>
 <p class="muted staff-only"><b>السحب للمدير فقط.</b> تقدر تشوف الرصيد وسجل السحب بس.</p>
@@ -856,7 +892,7 @@ const PrintDesk=(()=>{
     s.range?'صفحات '+s.range:'كل الصفحات ('+s.pages+')',money(s.rate)+' ج '+basisName(s.basis)].join(' · ');
  }
  function name(item){
-  return item.print_spec?item.print_spec.label+' — '+describe(item.print_spec):item.books?.name||'';
+  return item.print_spec?item.print_spec.label+' — '+describe(item.print_spec):item.books?.name?item.books.name+(item.books.term?' · '+termName(item.books):''):'';
  }
  function status(message='',error=false){
   el('jobStatus').textContent=message;
@@ -1013,10 +1049,46 @@ const PrintDesk=(()=>{
    '<input'+attrs+' value="'+esc(r[k])+'" dir="ltr" '+(k==='range'?'placeholder="الكل"':k==='rate'?'placeholder="السعر" inputmode="decimal"':'inputmode="numeric"')+' oninput="'+change+'">';
   return '<div class="field"><label for="'+id+'">'+label+'</label>'+control+'</div>';
  }
+ let stockSelection=null;
+ function prepareBook(uid){
+  if(!isAdmin()||busy)return;
+  const row=rows.find(r=>r.uid===uid);
+  if(!row)return;
+  try{
+   const q=quote(row);
+   stockSelection={uid,unit:q.unit};
+   el('stockLabel').value=row.label.replace(/\.(pdf|png|jpe?g|webp|bmp|gif|jfif)$/i,'');
+   el('stockCopies').value='';
+   el('stockUnit').textContent='سعر النسخة الواحدة '+money(q.unit/100)+' جنيه · '+describe(q.spec);
+   el('stockDialog').showModal();
+  }catch(e){status(e.message,true)}
+ }
+ async function storeBook(){
+  if(!stockSelection||!isAdmin()||busy)return;
+  const name=value('stockLabel'),raw=value('stockCopies'),qty=Number(raw);
+  if(!name||!raw||!Number.isSafeInteger(qty)||qty<0||qty>2147483647)return alert('اكتب الاسم وعدد نسخ صحيح أو صفر');
+  const current=session;
+  try{
+   const row=rows.find(r=>r.uid===stockSelection.uid);
+   if(!row||quote(row).unit!==stockSelection.unit)throw Error('السعر اتغير. افتح الإضافة من صف الملف تاني.');
+   const price=stockSelection.unit/100;
+   const found=books.find(b=>Number(b.term)===2&&b.name.trim().toLowerCase()===name.toLowerCase());
+   if(found&&!qty)return alert('الاسم موجود في الترم الثاني. لتعديل السعر فقط افتح الصنف من المخزن.');
+   if(found&&!confirm('الصنف موجود في الترم الثاني. إضافة '+qty+' نسخة وتغيير سعر النسخة من '+money(found.price)+' إلى '+money(price)+' جنيه؟'))return;
+   const {error}=found?await db.rpc('add_library_stock',{p_book_id:found.id,p_amount:qty,p_price:price}):
+    await db.rpc('save_library_book',{p_book_id:null,p_name:name,p_stock:qty,p_price:price});
+   if(session!==current)return;
+   if(error)throw error;
+   stockSelection=null;el('stockDialog').close();chooseTerm(2);
+   status('اتحفظ «'+name+'» في الترم الثاني بسعر '+money(price)+' جنيه للنسخة.');
+   await refreshAll();
+  }catch(e){if(session===current)alert(e.code==='23505'?'الصنف موجود في الترم الثاني. حدّث المخزن وراجع الكمية.':e.message)}
+ }
  function rowHtml(r){
   return '<div class="job-line"><div class="job-top"><strong><bdi>'+esc(r.label)+'</bdi></strong><span>'+r.pages+(r.kind==='folder'?' صورة':' صفحة')+'</span>'+
     (r.files?'<button type="button" onclick="PrintDesk.printFile('+r.uid+')">معاينة وطباعة</button>':'<input type="file" class="hidden" '+(r.kind==='folder'?'multiple webkitdirectory directory':r.kind==='pdf'?'accept=".pdf"':'accept="image/*"')+' onchange="PrintDesk.attach('+r.uid+',this)"><button type="button" onclick="this.previousElementSibling.click()">اختيار '+(r.kind==='folder'?'الفولدر':'الملف')+' من الجهاز</button>')+
-    (locked(r)?'<span class="ok">اتطبع '+r.printed+' · اتسلّم '+r.delivered+'</span>':'<button type="button" class="red" onclick="PrintDesk.remove('+r.uid+')">إزالة</button>')+
+    (isAdmin()?'<button type="button" class="green" onclick="PrintDesk.prepareBook('+r.uid+')">إضافة للمخزن</button>':'')+
+    (locked(r)?'<span class="ok">اتطبع '+r.printed+' · اتسلّم '+r.delivered+'</span>':r.id&&!isAdmin()?'':'<button type="button" class="red" onclick="PrintDesk.remove('+r.uid+')">إزالة</button>')+
     '</div><div class="job-grid">'+field(r,'range','نطاق الصفحات')+field(r,'copies','النسخ')+
     field(r,'size','الورق',sizes.map(x=>[x,x]))+field(r,'color','اللون',[['bw','أبيض وأسود'],['color','ألوان']])+
     field(r,'sides','الطباعة',[[1,'وجه واحد'],[2,'وجهين']])+field(r,'nup','صفحات / وجه',[[1,'١'],[2,'٢'],[4,'٤']])+
@@ -1033,7 +1105,7 @@ const PrintDesk=(()=>{
   }else if(['rate','basis'].includes(k))r.custom=true;
   update();
  }
- function remove(uid){if(!busy){rows=rows.filter(r=>r.uid!==uid||locked(r));draw()}}
+ function remove(uid){if(!busy){rows=rows.filter(r=>r.uid!==uid||locked(r)||(r.id&&!isAdmin()));draw()}}
  function draw(){
   el('jobRows').innerHTML=rows.map(rowHtml).join('')||'<p class="empty">اختار ملفات أو فولدر عشان يظهر عدد الصفحات وسعر كل بند.</p>';
   el('jobTitle').textContent=editing?'تعديل أوردر الطباعة #'+editing.order_no:'أوردر طباعة ملفات';
@@ -1078,7 +1150,7 @@ const PrintDesk=(()=>{
   el('jobPaid').value='0';el('shareDialog').close?.();
   status();draw();
  }
- function signOut(){reset();rates.clear();el('jobRate').value='';el('jobPriceList').replaceChildren()}
+ function signOut(){stockSelection=null;el('stockDialog').close?.();reset();rates.clear();el('jobRate').value='';el('jobPriceList').replaceChildren()}
  function clear(){
   if(busy)return;
   if((rows.length||value('jobCustomer'))&&!confirm('بدء أوردر جديد هيفرّغ الشاشة ويشيل الملفات المحلية. الطلبات المحفوظة هتفضل موجودة. متأكد؟'))return;
@@ -1268,7 +1340,7 @@ const PrintDesk=(()=>{
   }catch(e){if(!win.closed)msg.textContent='تعذر تجهيز المعاينة بالكامل. '+e.message}
   finally{if(pdf)await pdf.destroy()}
  }
- return {load,add,attach,change,remove,update,save,edit,clear,signOut,share,shareButtons,copy,whatsapp,saveRate,pickRate,name,printFile,
+ return {load,add,prepareBook,storeBook,attach,change,remove,update,save,edit,clear,signOut,share,shareButtons,copy,whatsapp,saveRate,pickRate,name,printFile,
   quote,selection,groupFiles,countPages,invoice,phoneNumber};
 })();
 
@@ -1373,6 +1445,65 @@ async function renderOrderActivity(){
     box.innerHTML='<p class="negative">تعذر تحميل المتابعة — '+esc(e.message||String(e))+'</p>';
   }
 }
+let manualRows=[],editingCharge=null,chargeBusy=false;
+function listCharges(emps){
+ manualRows=emps.flatMap(e=>(e.manual_deductions||[]).map(d=>({...d,email:e.email})));
+ el('employeeDeductionsTable').innerHTML=manualRows.length?'<table><thead><tr><th>الموظف</th><th>اليوم</th><th>السبب</th><th>الخصم بالجنيه</th><th>إجراءات</th></tr></thead><tbody>'+
+ manualRows.map(d=>'<tr><td>'+esc(d.email)+'</td><td><bdi>'+esc(d.work_date)+'</bdi></td><td>'+(d.permission_day_id?'<span class="tag">إذن زائد</span> ':'')+esc(d.reason)+'</td><td>'+money(d.amount)+'</td>'+
+ '<td><div class="actions"><button type="button" data-charge="'+esc(d.id)+'" onclick="openCharge(this.dataset.charge)">تعديل</button>'+
+ '<button type="button" class="red" data-charge="'+esc(d.id)+'" onclick="removeCharge(this.dataset.charge)">مسح</button></div></td></tr>').join('')+
+ '</tbody></table>':'<p class="muted">مفيش خصومات يدوية في الشهر ده.</p>';
+}
+function resetCharge(){
+ editingCharge=null;
+ el('chargeEditor').close?.();
+ for(const id of ['chargeNote','chargeAmount','chargeDate'])el(id).value='';
+ el('chargeOwner').textContent='';
+}
+function openCharge(id){
+ if(!isAdmin()||chargeBusy)return;
+ const d=manualRows.find(r=>r.id===id);
+ if(!d)return;
+ editingCharge={...d};
+ el('chargeOwner').textContent=d.email+(d.permission_day_id?' · مرتبط بيوم الإذن. التعديل اليدوي هيثبّت المبلغ.':'');
+ el('chargeDate').value=d.work_date;
+ el('chargeDate').disabled=!!d.permission_day_id;
+ el('chargeNote').value=d.reason;
+ el('chargeAmount').value=money(d.amount);
+ el('chargeEditor').showModal();
+}
+async function removeCharge(id){
+ if(!isAdmin()||chargeBusy)return;
+ const d=manualRows.find(r=>r.id===id);
+ if(!d||!confirm('مسح خصم '+money(d.amount)+' جنيه من '+d.email+' يوم '+d.work_date+'؟\n'+d.reason+(d.permission_day_id?'\nالخصم ده مش هيتضاف تلقائي تاني لنفس اليوم.':'')))return;
+ await changeCharge(d,true);
+}
+async function changeCharge(d=editingCharge,remove=false){
+ if(!isAdmin()||!d||chargeBusy)return;
+ const reason=el('chargeNote').value.trim(),date=el('chargeDate').value,amount=Number(el('chargeAmount').value);
+ if(!remove&&(!date||!reason||!(amount>0)||!el('chargeAmount').checkValidity()))return alert('راجع التاريخ والسبب وقيمة الخصم');
+ const revision=authRevision;
+ chargeBusy=true;
+ try{
+  const {error}=await db.rpc('admin_change_employee_deduction',{p_id:d.id,p_revision:d.revision,p_delete:remove,p_work_date:remove?null:date,p_amount:remove?null:amount,p_reason:remove?null:reason});
+  if(revision!==authRevision)return;
+  if(error)throw error;
+  resetCharge();
+  if(!remove)el('attendanceMonth').value=date.slice(0,7);
+  await renderAttendance();
+  if(revision===authRevision)alert(remove?'تم مسح الخصم':'تم تعديل الخصم');
+ }catch(e){if(revision===authRevision)alert(e.message||'تعذر تحديث الخصم')}
+ finally{chargeBusy=false}
+}
+function openToday(){
+ el('attendanceMonth').value=cairoDate().slice(0,7);
+ show('attendance');
+}
+function employeeSummary(data){
+ const amount=(label,value)=>'<div><span>'+label+'</span><b>'+money(value)+' ج.م</b></div>';
+ const a=Number(data.attendance_deduction_total||0),p=Number(data.permission_deduction_total||0),m=Number(data.manual_deduction_total||0);
+ return '<h3>خصومات الشهر</h3><div class="my-charges">'+amount('إجمالي الخصم',a+p+m)+amount('تأخير وغياب',a)+amount('أذونات',p)+amount('خصومات يدوية',m)+'</div>';
+}
 async function renderAttendance(){
  const m=el('attendanceMonth'),request=++attendanceRequest;
  if(!m.value)m.value=cairoDate().slice(0,7);
@@ -1413,10 +1544,9 @@ async function renderAttendance(){
      rows.push('<tr><td>'+esc(d.work_date)+'</td><td>'+esc(d.status)+'</td><td>'+t+'</td><td>'+close+'</td><td>'+Math.floor(ot/60)+' س '+String(ot%60).padStart(2,'0')+' د</td><td>'+Number(d.permission_minutes||0)+' دقيقة</td><td>'+money(d.monthly_salary_for_day)+'</td><td>'+money(d.attendance_deduction)+'</td><td>'+money(Number(d.permission_deduction||0))+'</td><td><button onclick="pickAttendanceDate(this)" data-user="'+esc(e.user_id)+'" data-date="'+esc(d.work_date)+'" data-note="'+esc(d.note||'')+'" data-checkin="'+t+'" data-status="'+(d.status==='غياب'?'absent':d.status==='إذن معتمد'?'excused':'present')+'" data-shift-end="'+close+'" data-overtime-start="'+otStart+'" data-overtime-end="'+otEnd+'">تعديل</button></td></tr>');
     }
    }
-   el('attendanceSummary').innerHTML='<p class="muted">بداية الشفت 9 صباحًا ونهايته 9 مساءً، من السبت إلى الخميس. الحضور يوم الجمعة اختياري وبيتحسب كيوم عمل عادي عند تسجيله. الجمعة من غير تسجيل إجازة بدون خصم، وبعد التسجيل بتسري نفس قواعد التأخير. بعد 9:15 خصم نصف يوم، وبعد 9:30 خصم يوم كامل. أول ساعة إذن يوميًا بدون خصم؛ بعد ذلك يُخصم الوقت الزائد بالدقيقة على أجر الساعة (الراتب ÷ أيام العمل ÷ 12 ساعة).</p>';
+   el('attendanceSummary').innerHTML='<p class="muted">بداية الشفت 9 صباحًا ونهايته 9 مساءً، من السبت إلى الخميس. الحضور يوم الجمعة اختياري وبيتحسب كيوم عمل عادي عند تسجيله. الجمعة من غير تسجيل إجازة بدون خصم، وبعد التسجيل بتسري نفس قواعد التأخير. بعد 9:15 خصم نصف يوم، وبعد 9:30 خصم يوم كامل. أول ساعة إذن يوميًا بدون خصم. لو اليوم مخصوم بالكامل وإجمالي الإذن بعد الرجوع زاد عن ساعتين، مدة الإذن كلها بتتحسب بسعر الساعة وقتها كخصم يدوي واحد بدل خصم الإذن العادي.</p>';
    el('attendanceTable').innerHTML='<table><thead><tr><th>التاريخ</th><th>الحالة</th><th>الحضور</th><th>انتهاء الشفت</th><th>وقت إضافي</th><th>الإذن</th><th>الراتب الشهري وقتها</th><th>خصم التأخير/الغياب</th><th>خصم الإذن</th><th>تعديل</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
-   const deductions=emps.flatMap(e=>(e.manual_deductions||[]).map(d=>({email:e.email,...d})));
-   el('employeeDeductionsTable').innerHTML=deductions.length?'<table><thead><tr><th>الموظف</th><th>اليوم</th><th>سبب الخصم</th><th>قيمة الخصم</th></tr></thead><tbody>'+deductions.map(d=>'<tr><td>'+esc(d.email)+'</td><td>'+esc(d.work_date)+'</td><td>'+esc(d.reason)+'</td><td>'+money(d.amount)+' جنيه</td></tr>').join('')+'</tbody></table>':'<p class="muted">لا توجد خصومات مسجلة في الشهر المحدد.</p>';
+   listCharges(emps);
    el('employeeAttendanceActions').innerHTML='';
    if(!el('attendanceEditDate').value)el('attendanceEditDate').value=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
    await loadManagerPermissionIntervals(false);
@@ -1424,25 +1554,27 @@ async function renderAttendance(){
    const {data,error}=await db.rpc('employee_my_attendance_month',{p_month:month+'-01'});
    if(request!==attendanceRequest)return;
    if(error)throw error;
-   const days=data?.days||[],today=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+   const days=data?.days||[],today=data?.today||new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
    const d=days.find(x=>x.work_date===today);
    const actions=el('employeeAttendanceActions');
-   const friday=new Date().toLocaleDateString('en-US',{timeZone:'Africa/Cairo',weekday:'long'})==='Friday';
-   const localTime=new Date().toLocaleTimeString('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hour12:false});
-   if(month!==today.slice(0,7))actions.innerHTML='<p class="muted">اختار الشهر الحالي لتسجيل حضور اليوم.</p>';
+   const friday=new Date(today+'T12:00:00Z').getUTCDay()===5;
+   const localTime=data?.local_time||new Date().toLocaleTimeString('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hour12:false});
+   if(month!==today.slice(0,7))actions.innerHTML='<p class="muted">اختار الشهر الحالي لتسجيل حضور اليوم.</p><button onclick="openToday()">رجوع لليوم</button>';
    else if(friday&&!d?.check_in_at)actions.innerHTML='<button data-attendance-action="arrive">أنا وصلت</button><span class="muted">الجمعة اختيارية. تسجيل الحضور بيحسبها يوم عمل.</span>';
    else if(!d?.check_in_at)actions.innerHTML='<button data-attendance-action="arrive">أنا وصلت</button>';
    else if(d.overtime_started_at&&!d.overtime_ended_at)actions.innerHTML='<p class="muted">اليوم مقفول — الوقت الإضافي مستمر</p><button class="orange" data-attendance-action="overtime_end">إنهاء الوقت الإضافي</button>';
    else if(d.shift_ended_at)actions.innerHTML='<p class="ok">تم قفل اليوم</p>';
    else if(d.permission_open)actions.innerHTML='<button class="green" data-attendance-action="return">رجعت — تم الحضور</button>';
-   else if(localTime>='21:00')actions.innerHTML='<button class="gray" data-attendance-action="close_day">قفل اليوم</button> <button class="orange" data-attendance-action="overtime_start">بدء وقت إضافي</button>';
-   else actions.innerHTML='<button class="orange" data-attendance-action="permission">إذن الآن</button><p class="muted">نهاية الشفت الساعة 9:00 مساءً. بعد هذا الوقت اختاري قفل اليوم أو بدء وقت إضافي.</p>';
+   else if(localTime>='21:00')actions.innerHTML='<button class="gray" data-attendance-action="close_day">تسجيل الانصراف · قفل اليوم</button> <button class="orange" data-attendance-action="overtime_start">بدء وقت إضافي</button>';
+   else actions.innerHTML='<button class="orange" data-attendance-action="permission">إذن الآن</button><p class="muted">نهاية الشفت الساعة 9:00 مساءً. بعد هذا الوقت اختار قفل اليوم أو بدء وقت إضافي.</p>';
+   if(month===today.slice(0,7))actions.innerHTML='<strong>اليوم · <bdi>'+esc(today)+'</bdi> · '+(d?.check_in_at?'حضور '+cairoClock.format(new Date(d.check_in_at)):'لم يتم تسجيل الحضور')+'</strong>'+actions.innerHTML;
    actions.querySelectorAll('[data-attendance-action]').forEach(b=>b.onclick=()=>attendanceAction(b.dataset.attendanceAction));
-   el('attendanceSummary').innerHTML='<p class="muted">بداية الشفت 9:00 صباحًا ونهايته 9:00 مساءً، من السبت إلى الخميس. الحضور يوم الجمعة اختياري وبيتحسب كيوم عمل عادي عند تسجيله. الجمعة من غير تسجيل إجازة بدون خصم، وبعد التسجيل بتسري نفس قواعد التأخير. بعد 9:15 وحتى 9:30 يُحسب نصف يوم، وبعد 9:30 يُحسب يوم كامل. عند 9 مساءً يمكنك قفل اليوم أو بدء وقت إضافي؛ تُسجل ساعات الإضافي للمتابعة.</p>';
-   el('attendanceTable').innerHTML='<table><thead><tr><th>التاريخ</th><th>الحالة</th><th>الحضور</th><th>انتهاء الشفت</th><th>إضافي</th><th>مدة الإذن</th></tr></thead><tbody>'+days.map(d=>{
+   el('attendanceSummary').innerHTML=employeeSummary(data||{})+'<p class="muted">بداية الشفت 9:00 صباحًا ونهايته 9:00 مساءً، من السبت إلى الخميس. الحضور يوم الجمعة اختياري وبيتحسب كيوم عمل عادي عند تسجيله. الجمعة من غير تسجيل إجازة بدون خصم، وبعد التسجيل بتسري نفس قواعد التأخير. بعد 9:15 وحتى 9:30 يُحسب نصف يوم، وبعد 9:30 يُحسب يوم كامل. عند 9 مساءً يمكنك قفل اليوم أو بدء وقت إضافي؛ تُسجل ساعات الإضافي للمتابعة. أول ساعة إذن يوميًا بدون خصم. لو اليوم مخصوم بالكامل وإجمالي الإذن بعد الرجوع زاد عن ساعتين، مدة الإذن كلها بتتحسب بسعر الساعة وقتها كخصم يدوي واحد بدل خصم الإذن العادي.</p>';
+   el('attendanceTable').innerHTML='<table><thead><tr><th>التاريخ</th><th>الحالة</th><th>الحضور</th><th>انتهاء الشفت</th><th>إضافي</th><th>مدة الإذن</th><th>تأخير وغياب</th><th>خصم الإذن</th><th>يدوي</th><th>إجمالي اليوم بالجنيه</th></tr></thead><tbody>'+days.map(d=>{
     const close=d.shift_ended_at?new Date(d.shift_ended_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'}):'—';
     const ot=Number(d.overtime_minutes||0);
-    return '<tr><td>'+esc(d.work_date)+'</td><td>'+esc(d.status)+'</td><td>'+(d.check_in_at?new Date(d.check_in_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'}):'—')+'</td><td>'+close+'</td><td>'+Math.floor(ot/60)+' س '+String(ot%60).padStart(2,'0')+' د</td><td>'+Number(d.permission_minutes||0)+' دقيقة</td></tr>';
+    const a=Number(d.attendance_deduction||0),p=Number(d.permission_deduction||0),m=Number(d.manual_deduction||0);
+    return '<tr><td>'+esc(d.work_date)+'</td><td>'+esc(d.status)+'</td><td>'+(d.check_in_at?new Date(d.check_in_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'}):'—')+'</td><td>'+close+'</td><td>'+Math.floor(ot/60)+' س '+String(ot%60).padStart(2,'0')+' د</td><td>'+Number(d.permission_minutes||0)+' دقيقة</td><td>'+money(a)+'</td><td>'+money(p)+'</td><td>'+money(m)+'</td><td><b>'+money(a+p+m)+'</b></td></tr>';
    }).join('')+'</tbody></table>';
   }
  }catch(e){if(request!==attendanceRequest)return;el('employeeAttendanceActions').replaceChildren();el('attendanceSummary').replaceChildren();el('employeeDeductionsTable').replaceChildren();el('attendanceTable').innerHTML='<p class="negative">تعذر تحميل سجل الحضور: '+esc(e.message||String(e))+'</p>'}
@@ -1496,18 +1628,21 @@ async function saveManagerPermission(addNew){
   alert(addNew?'تمت إضافة فترة الإذن':'تم حفظ وقت الإذن والعودة');
  }catch(e){alert('تعذر حفظ وقت الإذن: '+(e.message||e))}
 }
+let submittingAttendance=false;
 async function attendanceAction(action){
+ if(submittingAttendance||userRole!=='staff')return;
  if(el('attendanceMonth').value!==cairoDate().slice(0,7))return renderAttendance();
+ submittingAttendance=true;
  const buttons=el('employeeAttendanceActions').querySelectorAll('button');
  buttons.forEach(b=>b.disabled=true);
- try{const {error}=await db.rpc('employee_attendance_action',{p_action:action});if(error)throw error;await renderAttendance()}catch(e){alert('تعذر التسجيل: '+(e.message||e))}finally{buttons.forEach(b=>b.disabled=false)}}
+ try{const {error}=await db.rpc('employee_attendance_action',{p_action:action});if(error)throw error;await renderAttendance()}catch(e){alert('تعذر التسجيل: '+(e.message||e))}finally{submittingAttendance=false;buttons.forEach(b=>b.disabled=false)}}
 async function saveEmployeeDeduction(){
  if(!isAdmin())return alert('تسجيل الخصم للمدير فقط');
  const userId=el('deductionEmployee').value,workDate=el('deductionDate').value,reason=el('deductionReason').value.trim(),amount=Number(el('deductionAmount').value);
  if(!userId||!workDate)return alert('اختر الموظف واليوم');
  if(!reason)return alert('اكتب سبب الخصم');
  if(!(amount>0)||!el('deductionAmount').checkValidity())return alert('أدخل قيمة خصم صحيحة');
- try{const {error}=await db.rpc('admin_add_employee_deduction',{p_user_id:userId,p_work_date:workDate,p_amount:Number(amount.toFixed(2)),p_reason:reason});if(error)throw error;el('deductionReason').value='';el('deductionAmount').value='';await renderAttendance();alert('تم تسجيل الخصم')}catch(e){alert('تعذر تسجيل الخصم: '+(e.message||e))}
+ try{const {error}=await db.rpc('admin_add_employee_deduction',{p_user_id:userId,p_work_date:workDate,p_amount:Number(amount.toFixed(2)),p_reason:reason});if(error)throw error;el('deductionReason').value='';el('deductionAmount').value='';el('attendanceMonth').value=workDate.slice(0,7);await renderAttendance();alert('تم تسجيل الخصم')}catch(e){alert('تعذر تسجيل الخصم: '+(e.message||e))}
 }
 async function saveAttendanceEdit(){
  const uid=el('attendanceEmployee').value,date=el('attendanceEditDate').value,status=el('attendanceEditStatus').value,time=el('attendanceEditTime').value,note=el('attendanceEditNote').value;
@@ -1529,7 +1664,7 @@ async function fetchAll(make){
   return [...seen.values()];
 }
 async function loadBooks(){books=await fetchAll(()=>db.from('books').select('*',{count:'exact'}).order('name').order('id'))}
-async function loadOrders(){orders=await fetchAll(()=>db.from('orders').select('id,order_no,customer_name,paid,balance_returned_amount,balance_returned_at,notes,created_at,updated_at,order_items(id,book_id,print_spec,quantity,unit_price,allocated,missing,printed_qty,delivered_qty,created_at,books(id,name,stock,price))',{count:'exact'}).order('order_no',{ascending:false}).order('id').order('created_at',{referencedTable:'order_items',ascending:true}))}
+async function loadOrders(){orders=await fetchAll(()=>db.from('orders').select('id,order_no,customer_name,paid,balance_returned_amount,balance_returned_at,notes,created_at,updated_at,order_items(id,book_id,print_spec,quantity,unit_price,allocated,missing,printed_qty,delivered_qty,created_at,books(id,name,stock,price,term))',{count:'exact'}).order('order_no',{ascending:false}).order('id').order('created_at',{referencedTable:'order_items',ascending:true}))}
 async function loadWithdrawals(){withdrawals=await fetchAll(()=>db.from('withdrawals').select('id,amount,purpose,withdrawn_by,created_at',{count:'exact'}).order('created_at',{ascending:false}).order('id'))}
 function paidTotal(){return orders.reduce((s,o)=>s+(Number(o.paid)||0),0)}
 function withdrawnTotal(){return withdrawals.reduce((s,w)=>s+(Number(w.amount)||0),0)}
@@ -1647,6 +1782,7 @@ async function startApp(revision=authRevision){
 }
 db.auth.onAuthStateChange((evt)=>{
   if(evt==='SIGNED_OUT'){
+    manualRows=[];resetCharge();clearInventoryForm();activeTerm=2;
     authRevision++;
     if(realtimeChannel){db.removeChannel(realtimeChannel);realtimeChannel=null}
     PrintDesk.signOut();
@@ -1664,7 +1800,7 @@ db.auth.onAuthStateChange((evt)=>{
 function setupRealtime(){realtimeChannel=db.channel('library-live-v2').on('postgres_changes',{event:'*',schema:'public',table:'books'},scheduleRefresh).on('postgres_changes',{event:'*',schema:'public',table:'orders'},scheduleRefresh).on('postgres_changes',{event:'*',schema:'public',table:'order_items'},scheduleRefresh).on('postgres_changes',{event:'*',schema:'public',table:'payments'},scheduleRefresh).on('postgres_changes',{event:'*',schema:'public',table:'withdrawals'},scheduleRefresh).subscribe()}
 function newOrder(){editingId=null;el('orderTitle').textContent='طلب جديد';el('saveBtn').textContent='حفظ الطلب';el('customer').value='';el('paid').value='0';el('notes').value='';el('orderNo').value='سيتم توليده تلقائيًا';lines=[{book_id:null,name:'',qty:1}];renderLines();show('newOrder')}
 function addLine(){lines.push({book_id:null,name:'',qty:1});renderLines()}
-function removeLine(i){lines.splice(i,1);if(!lines.length)lines.push({book_id:null,name:'',qty:1});renderLines()}
+function removeLine(i){if(protectedLine(i))return;lines.splice(i,1);if(!lines.length)lines.push({book_id:null,name:'',qty:1});renderLines()}
 function searchNormalize(value){
   return String(value||'')
     .replace(/[\u0660-\u0669]/g,d=>d.charCodeAt(0)-0x0660)
@@ -1749,9 +1885,23 @@ function fuzzyBookScore(query,name,strict){
   const exactPhrase=searchNormalize(name).includes(searchNormalize(query));
   return (coverage*100) + (exactPhrase?30:0) - distanceTotal*2;
 }
-function findBook(name){
-  const n=searchNormalize(name);
-  return books.find(b=>searchNormalize(b.name)===n);
+let activeTerm=2;
+function termName(b){return Number(b?.term)===1?'الترم الأول':'الترم الثاني'}
+function termBooks(){return books.filter(b=>Number(b.term||2)===activeTerm)}
+function chooseTerm(v){
+ activeTerm=Number(v)===1?1:2;
+ clearInventoryForm();el('stockSearch').value='';renderInventory();
+}
+function matchingBooks(name,pool=books){
+ const n=searchNormalize(name);
+ return pool.filter(b=>searchNormalize(b.name)===n);
+}
+function findBook(name,pool=books){
+ const items=matchingBooks(name,pool);
+ return items.length===1?items[0]:null;
+}
+function protectedLine(i){
+ return !isAdmin()&&editingId&&lines[i]?.originalId;
 }
 function bestBookMatch(q){
   const ranked=books.map(b=>({b,score:fuzzyBookScore(q,b.name,true)}))
@@ -1762,10 +1912,10 @@ function bestBookMatch(q){
   if(ranked[1]&&ranked[0].score-ranked[1].score<10)return null;
   return ranked[0].b;
 }
-function bookMatches(q){
+function bookMatches(q,pool=books){
   const query=String(q||'').trim();
   if(!query)return[];
-  return books.map(b=>({b,score:fuzzyBookScore(query,b.name)}))
+  return pool.map(b=>({b,score:fuzzyBookScore(query,b.name)}))
     .filter(x=>x.score>=45)
     .sort((a,b)=>b.score-a.score)
     .map(x=>x.b);
@@ -1803,7 +1953,7 @@ function lineBook(i,v){
   box.classList.remove('hidden');
   matches.forEach(b=>{
     const d=document.createElement('div');
-    d.textContent=b.name+' — المتاح '+b.stock+' — السعر '+money(b.price);
+    d.textContent=b.name+' · '+termName(b)+' — المتاح '+b.stock+' — السعر '+money(b.price);
     d.addEventListener('mousedown',ev=>{
       ev.preventDefault();
       lines[i].book_id=b.id;
@@ -1825,7 +1975,8 @@ async function commitMissingLine(i){
     parseInt(lines[i]?.qty,10)||1
   );
 
-  const existing=findBook(text)||bestBookMatch(text);
+  if(matchingBooks(text).length>1&&!lines[i].book_id)return alert('الاسم متكرر. اختار الكتاب من الترم المطلوب في القائمة.');
+  const existing=books.find(b=>b.id===lines[i].book_id)||findBook(text)||bestBookMatch(text);
   if(existing){
     lines[i].book_id=existing.id;
     lines[i].name=existing.name;
@@ -1876,12 +2027,12 @@ function renderLines(){
     const tr=document.createElement('tr');
     tr.dataset.index=i;
     tr.innerHTML=
-      '<td class="field"><input aria-label="اسم الكتاب" class="line-book-input" data-index="'+i+'" value="'+esc(l.name||'')+'" autocomplete="off"><div id="suggest'+i+'" class="suggest hidden"></div></td>'+
+      '<td class="field"><input aria-label="اسم الكتاب" class="line-book-input" '+(protectedLine(i)?'readonly ':'')+'data-index="'+i+'" value="'+esc(l.name||'')+'" autocomplete="off"><div id="suggest'+i+'" class="suggest hidden"></div>'+(b?'<small class="muted">'+termName(b)+'</small>':'')+'</td>'+
       '<td><input aria-label="الكمية" class="line-qty-input" data-index="'+i+'" type="number" min="1" step="1" value="'+qty+'"></td>'+
       '<td class="line-price">'+money(price)+'</td>'+
       '<td class="line-total">'+money(price*qty)+'</td>'+
       '<td class="line-status">'+status+'</td>'+
-      '<td><button class="red" type="button" onclick="removeLine('+i+')">حذف</button></td>';
+      '<td>'+(protectedLine(i)?'—':'<button class="red" type="button" onclick="removeLine('+i+')">'+(isAdmin()?'حذف':'إلغاء السطر')+'</button>')+'</td>';
     tb.appendChild(tr);
   });
 
@@ -1955,7 +2106,7 @@ function mergedDraft(){
   return [...map.values()];
 }
 
-async function ensureBook(name){const existing=findBook(name);if(existing)return existing;if(!isAdmin())throw new Error('إضافة كتاب جديد للمدير فقط. اطلب من المدير يضيف «'+name.trim()+'».');const {data,error}=await db.from('books').insert({name:name.trim(),stock:0,price:0}).select().single();if(error){const retry=findBook(name);if(retry)return retry;throw error}books.push(data);return data}
+async function ensureBook(name){const existing=findBook(name,books.filter(b=>Number(b.term)===2));if(existing)return existing;if(!isAdmin())throw new Error('إضافة كتاب جديد للمدير فقط. اطلب من المدير يضيف «'+name.trim()+'».');const {data,error}=await db.from('books').insert({name:name.trim(),stock:0,price:0}).select().single();if(error){const retry=findBook(name,books.filter(b=>Number(b.term)===2));if(retry)return retry;throw error}books.push(data);return data}
 async function saveOrder(){
   if(suppressRefresh||el('saveBtn').disabled)return;
   if(!el('paid').checkValidity())return alert('راجع قيمة المدفوع. استخدم رقم موجب أو صفر وبحد أقصى رقمين بعد العلامة.');
@@ -1966,6 +2117,7 @@ async function saveOrder(){
   if(!customer)return alert('اكتب اسم العميل');
   if(!draft.length)return alert('أضف كتابًا واحدًا على الأقل');
   if(draft.some(item=>!String(item.name||'').trim()))return alert('اكتب اسم كل كتاب قبل الحفظ');
+  if(draft.some(d=>!d.book_id&&matchingBooks(d.name).length>1))return alert('اختار الترم من قائمة اقتراحات الكتاب المتكرر.');
   const unknown=draft.filter(d=>!d.book_id&&!findBook(d.name));
   if(unknown.length){
     const names=unknown.map(d=>'«'+d.name+'»').join('، ');
@@ -2008,7 +2160,7 @@ async function saveOrder(){
   }finally{el('saveBtn').disabled=false}
 }
 
-function editOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;if(o.order_items?.some(i=>i.print_spec))return PrintDesk.edit(o);editingId=id;el('orderTitle').textContent='تعديل الطلب #'+o.order_no;el('saveBtn').textContent='حفظ التعديل';el('customer').value=o.customer_name||'';el('paid').value=o.paid||0;el('notes').value=o.notes||'';el('orderNo').value=o.order_no;lines=(o.order_items||[]).map(i=>({book_id:i.book_id,name:i.books?.name||'',qty:Math.max(1,parseInt(i.quantity,10)||1)}));if(!lines.length)lines=[{book_id:null,name:'',qty:1}];renderLines();show('newOrder')}
+function editOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;if(o.order_items?.some(i=>i.print_spec))return PrintDesk.edit(o);editingId=id;el('orderTitle').textContent='تعديل الطلب #'+o.order_no;el('saveBtn').textContent='حفظ التعديل';el('customer').value=o.customer_name||'';el('paid').value=o.paid||0;el('notes').value=o.notes||'';el('orderNo').value=o.order_no;lines=(o.order_items||[]).map(i=>({originalId:i.book_id,book_id:i.book_id,name:i.books?.name||'',qty:Math.max(1,parseInt(i.quantity,10)||1)}));if(!lines.length)lines=[{book_id:null,name:'',qty:1}];renderLines();show('newOrder')}
 async function addPayment(id){const entry=prompt('قيمة الدفعة الجديدة؟','0');if(entry===null)return;const amount=parseNum(entry);if(!(amount>0)||!Number.isFinite(amount)||Number(amount.toFixed(2))!==amount)return alert('أدخل مبلغًا صحيحًا بحد أقصى رقمين بعد العلامة');try{const {error}=await db.rpc('add_library_payment',{p_order_id:id,p_amount:amount});if(error)throw error;await refreshAll()}catch(e){alert('حصل خطأ: '+e.message)}}
 async function addCompletedPayment(id){
   const order=orders.find(o=>o.id===id);
@@ -2030,7 +2182,7 @@ async function addCompletedPayment(id){
   }
 }
 
-async function deleteOrder(id){const o=orders.find(x=>x.id===id);if(!o||!confirm('حذف الطلب #'+o.order_no+(o.order_items?.some(i=>i.print_spec)?' وبنود الطباعة؟':' وإرجاع الكميات المخصصة للمخزن؟')))return;try{const {error}=await db.rpc('delete_library_order',{p_order_id:id});if(error)throw error;await refreshAll()}catch(e){alert('حصل خطأ: '+e.message)}}
+async function deleteOrder(id){if(!isAdmin())return;const o=orders.find(x=>x.id===id);if(!o||!confirm('حذف الطلب #'+o.order_no+(o.order_items?.some(i=>i.print_spec)?' وبنود الطباعة؟':' وإرجاع الكميات المخصصة للمخزن؟')))return;try{const {error}=await db.rpc('delete_library_order',{p_order_id:id});if(error)throw error;await refreshAll()}catch(e){alert('حصل خطأ: '+e.message)}}
 function orderFinancials(o){
   const cents=x=>Math.round(Number(x||0)*100);
   let total=0,delivered=0;
@@ -2121,7 +2273,7 @@ function renderOrders(){
         '<td>'+
           '<button onclick="editOrder(this.dataset.id)" data-id="'+o.id+'">تعديل</button> '+
           '<button class="green" onclick="submitOnce(this,()=>addPayment(this.dataset.id))" data-id="'+o.id+'">دفعة</button> '+
-          '<button class="red" onclick="deleteOrder(this.dataset.id)" data-id="'+o.id+'">حذف</button> '+
+          (isAdmin()?'<button class="red" onclick="deleteOrder(this.dataset.id)" data-id="'+o.id+'">حذف</button> ':'')+
           '<button class="orange" onclick="printInvoice(this.dataset.id)" data-id="'+o.id+'">طباعة الفاتورة</button>'+PrintDesk.shareButtons(o.id)+
         '</td>'+
       '</tr>';
@@ -2173,16 +2325,23 @@ async function deliverOneCopy(itemId,button){
   }
 }
 
-function inventorySearch(q){const box=el('invSuggest');const matches=bookMatches(q);box.innerHTML='';if(!matches.length){box.classList.add('hidden');return}box.classList.remove('hidden');matches.forEach(b=>{const d=document.createElement('div');d.textContent=b.name+' — المتاح '+b.stock+' — السعر '+money(b.price);d.addEventListener('mousedown',e=>{e.preventDefault();selectInventoryBook(b.id)});box.appendChild(d)})}
-function inventoryKey(e){if(e.key!=='Enter')return;e.preventDefault();const first=bookMatches(el('invName').value)[0];if(first)selectInventoryBook(first.id)}
+function inventorySearch(q){const box=el('invSuggest');const matches=bookMatches(q,termBooks());box.innerHTML='';if(!matches.length){box.classList.add('hidden');return}box.classList.remove('hidden');matches.forEach(b=>{const d=document.createElement('div');d.textContent=b.name+' · '+termName(b)+' — المتاح '+b.stock+' — السعر '+money(b.price);d.addEventListener('mousedown',e=>{e.preventDefault();selectInventoryBook(b.id)});box.appendChild(d)})}
+function inventoryKey(e){if(e.key!=='Enter')return;e.preventDefault();const first=bookMatches(el('invName').value,termBooks())[0];if(first)selectInventoryBook(first.id)}
 function selectInventoryBook(id){const b=books.find(x=>x.id===id);if(!b)return;selectedBookId=b.id;el('invName').value=b.name;el('invQty').value=b.stock;el('invPrice').value=b.price;el('invAdd').value='';el('invSuggest').classList.add('hidden')}
 function clearInventoryForm(){selectedBookId=null;el('invName').value='';el('invQty').value='';el('invPrice').value='';el('invAdd').value='';el('invSuggest').classList.add('hidden')}
-async function saveBook(){const name=el('invName').value.trim();const qty=Number(el('invQty').value);const price=Number(el('invPrice').value);if(!name)return alert('اكتب اسم الكتاب');if(!el('invQty').value||!Number.isSafeInteger(qty)||qty<0)return alert('أدخل كمية حالية صحيحة');if(!el('invPrice').value||!el('invPrice').checkValidity()||!Number.isFinite(price)||price<0)return alert('أدخل سعرًا صحيحًا');try{const sel=selectedBookId?books.find(x=>x.id===selectedBookId):null;let bookId;if(sel&&searchNormalize(sel.name)!==searchNormalize(name)){if(!confirm('هتغيّر اسم الكتاب من «'+sel.name+'» إلى «'+name+'».\nموافق؟ (لو عايز تضيف كتاب جديد اضغط إلغاء وبعدين «تفريغ»)'))return;bookId=sel.id}else bookId=sel?sel.id:(findBook(name)?.id||null);if(!bookId&&!isAdmin())return alert('إضافة كتاب جديد للمدير فقط. تقدر تعدّل كتاب موجود.');const {error}=await db.rpc('save_library_book',{p_book_id:bookId,p_name:name,p_stock:Math.floor(qty),p_price:price});if(error)throw error;clearInventoryForm();await refreshAll();alert('تم حفظ الكتاب')}catch(e){alert('حصل خطأ: '+e.message)}}
-async function addStock(){const name=el('invName').value.trim();const amount=Number(el('invAdd').value);const priceText=el('invPrice').value.trim();const price=priceText===''?null:Number(priceText);if(!name)return alert('اكتب أو اختر اسم الكتاب');if(!Number.isSafeInteger(amount)||amount<=0)return alert('أدخل كمية إضافة صحيحة');if(!el('invPrice').checkValidity()||(price!==null&&(!Number.isFinite(price)||price<0)))return alert('أدخل سعرًا صحيحًا');try{const sel=selectedBookId?books.find(x=>x.id===selectedBookId):null;if(sel&&searchNormalize(sel.name)!==searchNormalize(name))return alert('الاسم اتغير عن الكتاب المختار «'+sel.name+'». احفظ التعديل الأول أو اضغط «تفريغ» واختار الكتاب تاني.');let book=sel||findBook(name);if(!book){if(!isAdmin())return alert('الكتاب ده مش موجود. إضافة كتاب جديد للمدير فقط.');book=await ensureBook(name)}const {data,error}=await db.rpc('add_library_stock',{p_book_id:book.id,p_amount:Math.floor(amount),p_price:price});if(error)throw error;clearInventoryForm();await refreshAll();alert('تمت إضافة '+Math.floor(amount)+' نسخة. تم تخصيص '+(data?.allocated_to_shortage||0)+' للنواقص، والمتبقي في المخزن '+(data?.remaining_stock||0))}catch(e){alert('حصل خطأ: '+e.message)}}
+async function saveBook(){const name=el('invName').value.trim();const qty=Number(el('invQty').value);const price=Number(el('invPrice').value);if(!name)return alert('اكتب اسم الكتاب');if(!el('invQty').value||!Number.isSafeInteger(qty)||qty<0)return alert('أدخل كمية حالية صحيحة');if(!el('invPrice').value||!el('invPrice').checkValidity()||!Number.isFinite(price)||price<0)return alert('أدخل سعرًا صحيحًا');try{const sel=selectedBookId?books.find(x=>x.id===selectedBookId):null;let bookId;if(sel&&searchNormalize(sel.name)!==searchNormalize(name)){if(!confirm('هتغيّر اسم الكتاب من «'+sel.name+'» إلى «'+name+'».\nموافق؟ (لو عايز تضيف كتاب جديد اضغط إلغاء وبعدين «تفريغ»)'))return;bookId=sel.id}else bookId=sel?sel.id:(findBook(name,termBooks())?.id||null);if(!bookId&&activeTerm===1)return alert('اختار الترم الثاني لإضافة صنف جديد');if(!bookId&&!isAdmin())return alert('إضافة كتاب جديد للمدير فقط. تقدر تعدّل كتاب موجود.');const {error}=await db.rpc('save_library_book',{p_book_id:bookId,p_name:name,p_stock:Math.floor(qty),p_price:price});if(error)throw error;clearInventoryForm();await refreshAll();alert('تم حفظ الكتاب')}catch(e){alert('حصل خطأ: '+e.message)}}
+async function addStock(){const name=el('invName').value.trim();const amount=Number(el('invAdd').value);const priceText=el('invPrice').value.trim();const price=priceText===''?null:Number(priceText);if(!name)return alert('اكتب أو اختر اسم الكتاب');if(!Number.isSafeInteger(amount)||amount<=0)return alert('أدخل كمية إضافة صحيحة');if(!el('invPrice').checkValidity()||(price!==null&&(!Number.isFinite(price)||price<0)))return alert('أدخل سعرًا صحيحًا');try{const sel=selectedBookId?books.find(x=>x.id===selectedBookId):null;if(sel&&searchNormalize(sel.name)!==searchNormalize(name))return alert('الاسم اتغير عن الكتاب المختار «'+sel.name+'». احفظ التعديل الأول أو اضغط «تفريغ» واختار الكتاب تاني.');let book=sel||findBook(name,termBooks());if(!book){if(activeTerm===1)return alert('اختار الترم الثاني لإضافة صنف جديد');if(!isAdmin())return alert('الكتاب ده مش موجود. إضافة كتاب جديد للمدير فقط.');book=await ensureBook(name)}const {data,error}=await db.rpc('add_library_stock',{p_book_id:book.id,p_amount:Math.floor(amount),p_price:price});if(error)throw error;clearInventoryForm();await refreshAll();alert('تمت إضافة '+Math.floor(amount)+' نسخة. تم تخصيص '+(data?.allocated_to_shortage||0)+' للنواقص، والمتبقي في المخزن '+(data?.remaining_stock||0))}catch(e){alert('حصل خطأ: '+e.message)}}
 function missingTotal(bookId){return orders.reduce((sum,o)=>sum+(o.order_items||[]).filter(i=>i.book_id===bookId).reduce((s,i)=>s+(Number(i.missing)||0),0),0)}
-function renderInventory(){el('inventoryTable').innerHTML='<table><thead><tr><th>الكتاب</th><th>المتاح</th><th>الناقص</th><th>السعر</th><th>إجراءات</th></tr></thead><tbody>'+books.filter(b=>searchNormalize(b.name).includes(searchNormalize(el('stockSearch').value))).map(b=>'<tr class="'+(missingTotal(b.id)>0?'dangerrow':'')+'"><td>'+esc(b.name)+'</td><td>'+b.stock+'</td><td>'+missingTotal(b.id)+'</td><td>'+money(b.price)+'</td><td><button onclick="selectInventoryBook(\''+b.id+'\')">تعديل</button> <button class="red" onclick="deleteBook(\''+b.id+'\')">مسح</button></td></tr>').join('')+'</tbody></table>'}
-async function deleteBook(id){const b=books.find(x=>x.id===id);if(!b)return;if(!confirm('مسح الكتاب «'+b.name+'» من المخزن؟'))return;try{const {error}=await db.rpc('delete_library_book',{p_book_id:id});if(error)throw error;clearInventoryForm();await refreshAll();alert('تم مسح الكتاب')}catch(e){alert('تعذر مسح الكتاب: '+e.message)}}
-function renderMissing(){const map={};for(const o of orders)for(const i of o.order_items||[]){if(!(Number(i.missing)>0))continue;if(!map[i.book_id])map[i.book_id]={name:i.books?.name||'',total:0,clients:Object.create(null)};map[i.book_id].total+=Number(i.missing);map[i.book_id].clients[o.customer_name]=(map[i.book_id].clients[o.customer_name]||0)+Number(i.missing)}el('missingTable').innerHTML='<table><thead><tr><th>الكتاب</th><th>الناقص</th><th>حسب العميل</th></tr></thead><tbody>'+Object.values(map).map(x=>'<tr class="dangerrow"><td>'+esc(x.name)+'</td><td>'+x.total+'</td><td>'+Object.entries(x.clients).map(([c,q])=>esc(c)+': '+q).join('<br>')+'</td></tr>').join('')+'</tbody></table>'}
+function renderInventory(){
+ for(const n of [1,2]){
+  const btn=el('term'+n);
+  btn.setAttribute('aria-pressed',String(activeTerm===n));
+  btn.textContent=termName({term:n})+' ('+books.filter(b=>Number(b.term||2)===n).length+')';
+ }
+ el('termCount').textContent=termBooks().reduce((sum,b)=>sum+Number(b.stock),0)+' نسخة متاحة';
+ el('inventoryTable').innerHTML='<table><thead><tr><th>الكتاب</th><th>المتاح</th><th>الناقص</th><th>السعر</th><th>إجراءات</th></tr></thead><tbody>'+termBooks().filter(b=>searchNormalize(b.name).includes(searchNormalize(el('stockSearch').value))).map(b=>'<tr class="'+(missingTotal(b.id)>0?'dangerrow':'')+'"><td>'+esc(b.name)+'</td><td>'+b.stock+'</td><td>'+missingTotal(b.id)+'</td><td>'+money(b.price)+'</td><td><button onclick="selectInventoryBook(\''+b.id+'\')">تعديل</button> '+(isAdmin()?'<button class="red" onclick="deleteBook(\''+b.id+'\')">مسح</button>':'')+'</td></tr>').join('')+'</tbody></table>'}
+async function deleteBook(id){if(!isAdmin())return;const b=books.find(x=>x.id===id);if(!b)return;if(!confirm('مسح الكتاب «'+b.name+'» من المخزن؟'))return;try{const {error}=await db.rpc('delete_library_book',{p_book_id:id});if(error)throw error;clearInventoryForm();await refreshAll();alert('تم مسح الكتاب')}catch(e){alert('تعذر مسح الكتاب: '+e.message)}}
+function renderMissing(){const map={};for(const o of orders)for(const i of o.order_items||[]){if(!(Number(i.missing)>0))continue;if(!map[i.book_id])map[i.book_id]={name:PrintDesk.name(i),total:0,clients:Object.create(null)};map[i.book_id].total+=Number(i.missing);map[i.book_id].clients[o.customer_name]=(map[i.book_id].clients[o.customer_name]||0)+Number(i.missing)}el('missingTable').innerHTML='<table><thead><tr><th>الكتاب</th><th>الناقص</th><th>حسب العميل</th></tr></thead><tbody>'+Object.values(map).map(x=>'<tr class="dangerrow"><td>'+esc(x.name)+'</td><td>'+x.total+'</td><td>'+Object.entries(x.clients).map(([c,q])=>esc(c)+': '+q).join('<br>')+'</td></tr>').join('')+'</tbody></table>'}
 function renderCompleted(){
   const box=el('completedTable');
   if(!box)return;
