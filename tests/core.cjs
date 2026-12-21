@@ -35,7 +35,7 @@ function fakeClient(){
   window.testRole='admin';
   let arrived=false,authCallback;
   const client={
-    auth:{getSession:async()=>({data:{session:{}}}),onAuthStateChange:f=>authCallback=f,signOut:async()=>authCallback('SIGNED_OUT'),signInWithPassword:async()=>({})},
+    auth:{getSession:async()=>({data:{session:{access_token:'test'}}}),onAuthStateChange:f=>authCallback=f,signOut:async()=>authCallback('SIGNED_OUT'),signInWithPassword:async()=>({})},
     from(name){return {select(){return this},order(){return this},range:async()=>({data:tables[name],count:tables[name].length})}},
     channel(){return this},on(){return this},subscribe(){return this},removeChannel(){},
     async rpc(n,args){
@@ -127,5 +127,72 @@ const values=()=>[...nodes.orderActivitySummary.innerHTML.matchAll(/<b>(.*?)<\/b
  assert.match(nodes.attendanceTable.innerHTML,/حاضر/);
  nodes.attendanceMonth.value='2026-11';await context.renderAttendance();
  assert.doesNotMatch(nodes.employeeAttendanceActions.innerHTML,/data-attendance-action/);
+ await context.logout();
+ nodes.loginBtn.querySelector=()=>({textContent:''});
+ const login=()=>context.doLogin({preventDefault(){}});
+ const locked=()=>!nodes.loginOverlay.classList.contains('hidden');
+ const roleCalls=()=>context.calls.filter(([n])=>n==='app_role').length;
+ // Login is still possible in a tab when storage throws or silently ignores writes.
+ for(const mode of ['throw','ignored','normal']){
+   const entries=new Map();
+   context.localStorage={
+     getItem:k=>entries.get(k)??null,
+     setItem(k,v){if(mode==='throw')throw Error('blocked');if(mode==='normal')entries.set(k,v)},
+     removeItem:k=>entries.delete(k)
+   };
+   const store=run('sessionStorageAdapter()');
+   store.setItem('test','value');
+   assert.equal(store.getItem('test'),'value');
+   assert.equal(entries.size,mode==='normal'?1:0);
+   store.removeItem('test');
+   assert.equal(store.getItem('test'),null);
+ }
+ const auth=run('db.auth');
+ const session={access_token:'test',refresh_token:'test-refresh',user:{id:'example'}};
+ let count=0,restored=0,saved=null;
+ auth.signInWithPassword=async()=>{count++;return {data:{session}}};
+ auth.getSession=async()=>({data:{session:saved}});
+ auth.setSession=async pair=>{
+   assert.equal(pair.access_token,session.access_token);
+   assert.equal(pair.refresh_token,session.refresh_token);
+   restored++;
+   saved=session;
+   return {data:{session}};
+ };
+ let baseline=roleCalls();
+ await Promise.all([login(),login()]);
+ assert.equal(count,1);assert.equal(restored,1);
+ assert.equal(roleCalls(),baseline+1);assert(!locked());
+ assert.equal(document.body.dataset.role,'staff');
+ await context.logout();
+ saved=session;
+ await login();
+ assert.equal(restored,1);assert(!locked());
+ await context.logout();
+ baseline=roleCalls();
+ auth.signInWithPassword=async()=>({error:{code:'invalid_credentials'}});
+ await login();
+ assert(locked());assert.match(nodes.loginError.textContent,/غلط/);
+ auth.signInWithPassword=async()=>({data:{session:null}});
+ await login();
+ assert(locked());assert.match(nodes.loginError.textContent,/جلسة/);
+ auth.signInWithPassword=async()=>({data:{session}});
+ saved={...session,user:{id:'another'}};
+ await login();assert(locked());
+ saved=null;
+ auth.setSession=async()=>({error:{message:'Auth session missing!'}});
+ await login();
+ assert(locked());assert.match(nodes.loginError.textContent,/جلسة/);
+ assert.equal(roleCalls(),baseline);
+ saved=session;
+ const client=run('db'),rpc=client.rpc;
+ client.rpc=async()=>({error:{code:'42501',message:'permission denied'}});
+ await login();assert(locked());assert.equal(document.body.dataset.role,'');
+ client.rpc=async()=>({data:null});
+ await login();assert(locked());assert.match(nodes.loginError.textContent,/مفعّل/);
+ client.rpc=async()=>{await context.logout();return {data:'admin'}};
+ await login();assert(locked());assert.equal(document.body.dataset.role,'');
+ client.rpc=rpc;
+ console.log('PASS: login, lost and blocked storage, stale session, rejected account, logout during role check');
  console.log('PASS: page renderers, totals, staff, filters, salary, Friday, receipts, duplicate saves');
 })().catch(e=>{console.error(e);process.exitCode=1});

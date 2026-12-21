@@ -668,14 +668,48 @@ if(window.navigator?.serviceWorker){
  window.navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});
 }
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js">
 
 
 </script>
 <script>
 const SUPABASE_URL='https://inhhbjzfuxhcuctsfcpp.supabase.co';
 const SUPABASE_KEY='sb_publishable_RPXdIaSFg6aq3rtUc_vxGA_b31xrp0X';
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+// Keep Supabase's normal project-scoped key. A browser that refuses writes
+// can still use the current window, without retaining a second copy on disk.
+function sessionStorageAdapter(){
+  let temporary=false;
+  const memory=new Map();
+  return {
+    useMemory(){temporary=true},
+    getItem(key){
+      if(!temporary){
+        try{return window.localStorage.getItem(key)}catch{temporary=true}
+      }
+      return memory.get(key)??null;
+    },
+    setItem(key,value){
+      if(!temporary){
+        try{
+          window.localStorage.setItem(key,value);
+          if(window.localStorage.getItem(key)===value)return;
+        }catch{}
+        temporary=true;
+      }
+      memory.set(key,value);
+    },
+    removeItem(key){
+      memory.delete(key);
+      try{window.localStorage.removeItem(key)}catch{temporary=true}
+    }
+  };
+}
+const loginStorage=sessionStorageAdapter();
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+  auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storage:loginStorage}
+});
+let authRevision=0;
+let initialLogin;
 let books=[],orders=[],withdrawals=[],lines=[],editingId=null,suppressRefresh=false,realtimeChannel=null,refreshTimer=null,selectedBookId=null,userRole=null;
 const el=id=>document.getElementById(id); const money=n=>(Number(n)||0).toFixed(2);
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -1527,24 +1561,60 @@ async function refreshAll(){
     setConnection(true,'متصل بالسحابة');
   }catch(e){
     console.error(e);
-    if(isAuthError(e)){showLogin();return}
+    if(isAuthError(e)){userRole=null;applyRole();showLogin();el('loginError').textContent=loginFailure(e);return}
     setConnection(false,'تعذر الاتصال');
   }
 }
-function isAuthError(e){return !!e&&(e.status===401||e.code==='PGRST301'||/jwt/i.test(String(e.message||'')))}
+function isAuthError(e){
+  return !!e&&(e.status===401||e.code==='PGRST301'||e.name==='AuthSessionMissingError'||/jwt|auth session missing/i.test(String(e.message||'')));
+}
+function loginFailure(e){
+  if(e?.code==='invalid_credentials'||/invalid login/i.test(e?.message||''))return 'الإيميل أو كلمة السر غلط';
+  if(e?.status===429)return 'محاولات كتير. استنى شوية وجرب تاني.';
+  if(e?.code==='42501')return 'تعذر التحقق من صلاحية الحساب. حدّث الصفحة وسجّل دخولك تاني.';
+  if(isAuthError(e))return 'تعذر تثبيت جلسة الدخول. حدّث الصفحة وسجّل دخولك تاني.';
+  return 'تعذر الاتصال بالخدمة. راجع الإنترنت وحاول تاني.';
+}
+async function readSession(){
+  const {data,error}=await db.auth.getSession();
+  if(error)throw error;
+  return data?.session||null;
+}
+// Recover only a fresh password sign-in, never an old session after logout.
+async function confirmLogin(fresh,revision){
+  const missing=()=>new Error('Auth session missing!');
+  if(!fresh?.access_token||!fresh.refresh_token||!fresh.user?.id)throw missing();
+  let session;
+  try{session=await readSession()}catch(e){if(!isAuthError(e))throw e}
+  if(revision!==authRevision)return false;
+  if(!session?.access_token){
+    loginStorage.useMemory();
+    const {error}=await db.auth.setSession({access_token:fresh.access_token,refresh_token:fresh.refresh_token});
+    if(error)throw error;
+    if(revision!==authRevision)return false;
+    session=await readSession();
+  }
+  if(revision!==authRevision)return false;
+  if(!session?.access_token||session.user?.id!==fresh.user.id)throw missing();
+  return true;
+}
 function showLogin(){if(document.body.classList.contains('menu-open'))toggleMenu(false);el('loginOverlay').classList.remove('hidden');setConnection(false,'غير مسجّل دخول');setTimeout(()=>{if(window.innerWidth>760)el('loginEmail')?.focus()},50)}
 function hideLogin(){el('loginOverlay').classList.add('hidden')}
 async function doLogin(ev){
   ev.preventDefault();
   const btn=el('loginBtn'),err=el('loginError');
+  if(btn.disabled)return false;
   err.textContent='';btn.disabled=true;btn.querySelector('span').textContent='جارٍ تسجيل الدخول…';
+  let revision;
   try{
-    const {error}=await db.auth.signInWithPassword({email:el('loginEmail').value.trim(),password:el('loginPassword').value});
+    await initialLogin;
+    revision=++authRevision;
+    const {data,error}=await db.auth.signInWithPassword({email:el('loginEmail').value.trim(),password:el('loginPassword').value});
     if(error)throw error;
     el('loginPassword').value='';if(el('loginPassword').type==='text')togglePassword();
-    await startApp();
+    if(await confirmLogin(data?.session,revision))await startApp(revision);
   }catch(e){
-    err.textContent=/invalid login/i.test(String(e.message||''))?'الإيميل أو كلمة السر غلط':'تعذر تسجيل الدخول: '+(e.message||e);
+    if(revision===authRevision){showLogin();err.textContent=loginFailure(e)}
   }finally{btn.disabled=false;btn.querySelector('span').textContent='تسجيل الدخول'}
   return false;
 }
@@ -1555,43 +1625,29 @@ function applyRole(){
   const lbl=el('roleLabel');
   if(lbl)lbl.textContent=userRole?'خروج ('+(userRole==='admin'?'مدير':'موظف')+')':'خروج';
 }
-async function loadRole(){
-  const rpcResult=await db.rpc('app_role');
-  if(rpcResult.error&&isAuthError(rpcResult.error)){showLogin();return false}
-  let role=rpcResult.error?null:rpcResult.data;
-
-  // If the scalar RPC returns no role, read the caller's own row using the
-  // authenticated RLS policy. This avoids treating an active manager as disabled.
-  if(!role){
-    const {data:authData,error:authError}=await db.auth.getUser();
-    if(authError){if(isAuthError(authError)){showLogin();return false}throw authError}
-    if(authData?.user){
-      const {data:roleRow,error:roleError}=await db.from('app_users')
-        .select('role').eq('user_id',authData.user.id).maybeSingle();
-      if(roleError){if(isAuthError(roleError)){showLogin();return false}throw roleError}
-      role=roleRow?.role||null;
-    }
-  }
-
-  userRole=role||null;
-  return userRole;
-}
-async function startApp(){
-  const role=await loadRole();
-  if(role===false){showLogin();return}
-  if(!role){
-    await db.auth.signOut();
+async function startApp(revision=authRevision){
+  // app_role reads the authenticated caller's row on the server.
+  const {data:role,error}=await db.rpc('app_role');
+  if(revision!==authRevision)return;
+  if(error)throw error;
+  if(role!=='admin'&&role!=='staff'){
+    await db.auth.signOut({scope:'local'});
+    showLogin();
     el('loginError').textContent='الحساب ده مش مفعّل. كلّم المدير.';
     return;
   }
+  userRole=role;
   applyRole();
+  el('loginError').textContent='';
   hideLogin();
   await refreshAll();
+  if(revision!==authRevision||!userRole||!el('loginOverlay').classList.contains('hidden'))return;
   if(!realtimeChannel)setupRealtime();
   show('home');
 }
 db.auth.onAuthStateChange((evt)=>{
   if(evt==='SIGNED_OUT'){
+    authRevision++;
     if(realtimeChannel){db.removeChannel(realtimeChannel);realtimeChannel=null}
     PrintDesk.signOut();
     books=[];orders=[];withdrawals=[];userRole=null;applyRole();
@@ -2247,7 +2303,17 @@ function clearWithdrawalForm(){el('withdrawAmount').value='';el('withdrawPurpose
 async function saveWithdrawal(){if(!isAdmin())return alert('السحب للمدير فقط');const amount=Number(el('withdrawAmount').value);const purpose=el('withdrawPurpose').value.trim();const withdrawnBy=el('withdrawBy').value.trim();const balance=cashBalance();if(!(amount>0)||!el('withdrawAmount').checkValidity())return alert('اكتب مبلغ سحب صحيح');if(amount>balance)return alert('المبلغ أكبر من الرصيد الحالي: '+money(balance));if(!purpose)return alert('اكتب الغرض من السحب');if(!withdrawnBy)return alert('اكتب اسم الشخص الذي قام بالسحب');try{const {error}=await db.rpc('add_library_withdrawal',{p_amount:Number(amount.toFixed(2)),p_purpose:purpose,p_withdrawn_by:withdrawnBy});if(error)throw error;clearWithdrawalForm();await refreshAll();alert('تم تسجيل السحب')}catch(e){alert('تعذر تسجيل السحب: '+(e.message||e))}}
 function renderWithdrawals(){const paid=paidTotal();const total=withdrawnTotal();const returned=returnedBalanceTotal();const balance=cashBalance();if(el('withdrawPaid'))el('withdrawPaid').textContent=money(paid);if(el('withdrawTotal'))el('withdrawTotal').textContent=money(total);if(el('withdrawReturned'))el('withdrawReturned').textContent=money(returned);if(el('withdrawBalance')){el('withdrawBalance').textContent=money(balance);el('withdrawBalance').className=balance<0?'negative':''}const box=el('withdrawalsTable');if(!box)return;if(!withdrawals.length){box.innerHTML='<p class="muted">لا توجد عمليات سحب حتى الآن.</p>';return}box.innerHTML='<table><thead><tr><th>التاريخ</th><th>المبلغ</th><th>الغرض</th><th>تم بواسطة</th></tr></thead><tbody>'+withdrawals.map(w=>'<tr><td>'+new Date(w.created_at).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})+'</td><td><b>'+money(w.amount)+'</b></td><td>'+esc(w.purpose)+'</td><td>'+esc(w.withdrawn_by)+'</td></tr>').join('')+'</tbody></table>'}
 document.addEventListener('click',e=>{document.querySelectorAll('.suggest').forEach(x=>{if(!x.contains(e.target)&&!x.parentElement.contains(e.target))x.classList.add('hidden')})});
-(async()=>{try{const {data}=await db.auth.getSession();if(data&&data.session)await startApp();else showLogin()}catch(e){console.error(e);setConnection(false,'تعذر الاتصال');showLogin()}})();
+initialLogin=(async()=>{
+  const revision=authRevision;
+  try{
+    const session=await readSession();
+    if(revision!==authRevision)return;
+    if(session?.access_token)await startApp(revision);
+    else showLogin();
+  }catch(e){
+    if(revision===authRevision){showLogin();el('loginError').textContent=loginFailure(e)}
+  }
+})();
 
 
 
