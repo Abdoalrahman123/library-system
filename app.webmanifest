@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "name": "مطبعة المهندس",
+  "short_name": "مطبعة المهندس",
+  "lang": "ar-EG",
+  "dir": "rtl",
+  "description": "إدارة الطلبات وطباعة الملفات والمخزون ومتابعة الحسابات والحضور.",
+  "display": "standalone",
+  "theme_color": "#10346d",
+  "background_color": "#f4f7fc",
+  "icons": [
+    {"src":"./icons/print-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"./icons/print-512.png","sizes":"512x512","type":"image/png","purpose":"any"}
+  ]
+}
