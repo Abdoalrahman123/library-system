@@ -22,8 +22,8 @@ context.window=context;
 function fakeClient(){
   const book={name:'رياضة ١',price:25,stock:1,id:'b1'};
   const item={id:'i1',books:book,book_id:book.id,quantity:3,unit_price:25,allocated:2,delivered_qty:2,printed_qty:2,missing:1};
-  const base={id:'o1',order_no:1,order_items:[item],customer_name:'عميل أ',paid:35,created_at:'2026-12-17T22:05:00Z'};
-  const done={...base,id:'o2',order_no:2,paid:100,customer_name:'عميل ب',order_items:[{...item,id:'i2',allocated:3,delivered_qty:3,missing:0}]};
+  const base={term:1,id:'o1',order_no:1,order_items:[item],customer_name:'عميل أ',paid:35,created_at:'2026-12-17T22:05:00Z'};
+  const done={...base,term:2,id:'o2',order_no:2,paid:100,customer_name:'عميل ب',order_items:[{...item,id:'i2',allocated:3,delivered_qty:3,missing:0}]};
   const tables={books:[book],orders:[base,done],withdrawals:[{id:'w1',amount:10,created_at:base.created_at}]};
   const order={order_no:1,customer_name:'عميل أ',copies:3,total:75,delivered:50,net_paid:35,due:15,created_at:base.created_at};
   const day={work_date:'2026-12-18',order_count:2,orders:[order,{...order,customer_name:'عميل ب',order_no:2,delivered:75,net_paid:100,due:0}]};
@@ -69,6 +69,17 @@ const values=()=>[...nodes.orderActivitySummary.innerHTML.matchAll(/<b>(.*?)<\/b
  assert.equal(context.orderMatches({order_no:22},'#2'),false);
  assert.match(nodes.completedResults.innerHTML,/عميل ب/);
  context.browseOrders(true);
+ context.chooseOrderSection(1);
+ assert.match(nodes.ordersTable.innerHTML,/عميل أ/);
+ assert.doesNotMatch(nodes.completedResults.innerHTML,/عميل ب/);
+ assert.equal(nodes.ordersTerm1.getAttribute('aria-pressed'),'true');
+ context.chooseOrderSection(2);
+ assert.doesNotMatch(nodes.ordersTable.innerHTML,/عميل أ/);
+ assert.match(nodes.completedResults.innerHTML,/عميل ب/);
+ context.browseOrders(false,1);
+ assert.match(nodes.ordersTable.innerHTML,/عميل أ/);
+ context.browseOrders(false);
+ context.chooseOrderSection(0);
  nodes.customerSearch.value='عميل ب';context.renderCustomers();
  assert.doesNotMatch(nodes.customersTable.innerHTML,/عميل أ/);
  nodes.customerSearch.value='';

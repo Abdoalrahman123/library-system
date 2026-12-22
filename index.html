@@ -376,7 +376,7 @@ td .share-btn{background:#e2f6ee;color:#006b48}
 #employeeAttendanceActions strong{flex-basis:100%;color:#0c3a78}
 body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%;padding:16px 22px}
 #employeeDeductionsTable td{overflow-wrap:anywhere}
-#termChoices [aria-pressed=false]{background:#edf4ff;color:#11458d}
+#termChoices [aria-pressed=false],.order-terms [aria-pressed=false]{background:#edf4ff;color:#11458d}
 @media(max-width:760px){.my-charges{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.my-charges b{font-size:17px}}
 </style>
 </head>
@@ -592,6 +592,7 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
 </dialog>
 <section id="newOrder" class="page hidden">
 <div class="card"><h2 id="orderTitle">طلب جديد</h2>
+<p class="muted">الطلبات الجديدة بتتسجّل في الترم الثاني تلقائيًا. تعديل طلب قديم بيحافظ على ترمه.</p>
 <div class="grid">
 <div class="field"><label for="customer">اسم العميل</label><input id="customer"></div>
 <div class="field"><label for="paid">المدفوع</label><input id="paid" type="number" min="0" step="0.01" value="0"></div>
@@ -606,6 +607,12 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
 </div></section>
 
 <section id="orders" class="page hidden"><div class="card"><h2>الطلبات</h2>
+<div class="actions order-terms" role="group" aria-label="تصفية حسب ترم الطلب">
+<button type="button" id="ordersTerm1" onclick="chooseOrderSection(1)">الترم الأول</button>
+<button type="button" id="ordersTerm2" onclick="chooseOrderSection(2)">الترم الثاني</button>
+<button type="button" id="ordersTerm0" onclick="chooseOrderSection(0)">الكل</button>
+</div>
+
 <p class="muted">ترتيب الحساب: <b>المدفوع → قيمة الطلب → قيمة المُسلَّم → عليه الآن → له الآن</b>. عليه الآن يظهر بالأحمر لو العميل عليه مبلغ، وله الآن بالأخضر لو له رصيد. قيمة المُسلَّم تُحسب فقط من الكميات التي تم تسليمها.</p>
 <input type="search" aria-label="بحث في الطلبات" id="orderSearch" placeholder="ابحث برقم الطلب أو اسم العميل" oninput="renderOrders()">
 <div id="ordersTable"></div></div></section>
@@ -629,7 +636,13 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
 <input type="search" id="stockSearch" aria-label="بحث في المخزن" placeholder="ابحث عن كتاب في المخزن" oninput="renderInventory()"><div id="inventoryTable"></div></div></section>
 
 <section id="missing" class="page hidden"><div class="card"><h2>النواقص</h2><div id="missingTable"></div></div></section>
-<section id="completed" class="page hidden"><div class="card"><h2>تم التسليم</h2><p class="muted">الطلبات التي تم تسليم جميع الكتب والكميات المطلوبة فيها. يمكنك تعديل الطلب أو طباعة الفاتورة.</p><div id="completedTable"></div></div></section>
+<section id="completed" class="page hidden"><div class="card"><h2>تم التسليم</h2>
+<div class="actions order-terms" role="group" aria-label="تصفية حسب ترم الطلب">
+<button type="button" id="completedTerm1" onclick="chooseOrderSection(1)">الترم الأول</button>
+<button type="button" id="completedTerm2" onclick="chooseOrderSection(2)">الترم الثاني</button>
+<button type="button" id="completedTerm0" onclick="chooseOrderSection(0)">الكل</button>
+</div>
+<p class="muted">الطلبات التي تم تسليم جميع الكتب والكميات المطلوبة فيها. يمكنك تعديل الطلب أو طباعة الفاتورة.</p><div id="completedTable"></div></div></section>
 <section id="customers" class="page hidden"><div class="card"><h2>العملاء</h2><p class="muted">عليه / له محسوبين على قيمة المُسلَّم (زي صفحة الطلبات). الأسماء المتشابهة (أ/ا، ة/ه) بتتجمّع في عميل واحد.</p><input type="search" id="customerSearch" aria-label="بحث باسم العميل" placeholder="ابحث باسم العميل" oninput="renderCustomers()"><div id="customersTable"></div></div></section>
 <section id="orderActivity" class="page hidden">
  <div class="card">
@@ -764,7 +777,26 @@ function toggleMenu(open){
  if(next)el('closeMenu').focus();
  else button.focus({preventScroll:true});
 }
+let orderSection=0;
+function chooseOrderSection(n){
+ if(![0,1,2].includes(n))return;
+ orderSection=n;
+ renderOrders();
+ renderCompleted();
+}
+function sectionOrders(completed){
+ const page=completed?'completed':'orders';
+ const list=orders.filter(o=>!!isOrderFullyDelivered(o)===completed);
+ const current=list.filter(o=>Number(o.term)===1).length;
+ for(const n of [1,2,0]){
+  const button=el(page+'Term'+n);
+  button.setAttribute('aria-pressed',String(orderSection===n));
+  button.textContent=(n?termName({term:n}):'الكل')+' ('+[list.length,current,list.length-current][n]+')';
+ }
+ return orderSection?list.filter(o=>Number(o.term||2)===orderSection):list;
+}
 function browseOrders(completed,number=''){
+ if(number!=='')orderSection=Number(orders.find(o=>String(o.order_no)===String(number))?.term||0);
  const search=el(completed?'completedSearch':'orderSearch');
  if(search)search.value=number===''?'':'#'+number;
  show(completed?'completed':'orders');
@@ -1199,6 +1231,7 @@ const PrintDesk=(()=>{
     status('تم الحفظ برقم '+data.order_no+'. افتح الطلب من قائمة الطلبات قبل أي تعديل آخر.',true);
     return;
    }
+   orderSection=Number(saved.term||2);
    restore(saved,rows.map(r=>r.files));
    status('تم حفظ أوردر #'+data.order_no+' في الطلبات. تقدر تطبع الملفات أو تشارك الفاتورة من هنا.');
   }catch(e){if(current===session)status('تعذر تأكيد الحفظ — '+e.message+' · راجع قائمة الطلبات قبل إعادة المحاولة.',true)}
@@ -1664,7 +1697,7 @@ async function fetchAll(make){
   return [...seen.values()];
 }
 async function loadBooks(){books=await fetchAll(()=>db.from('books').select('*',{count:'exact'}).order('name').order('id'))}
-async function loadOrders(){orders=await fetchAll(()=>db.from('orders').select('id,order_no,customer_name,paid,balance_returned_amount,balance_returned_at,notes,created_at,updated_at,order_items(id,book_id,print_spec,quantity,unit_price,allocated,missing,printed_qty,delivered_qty,created_at,books(id,name,stock,price,term))',{count:'exact'}).order('order_no',{ascending:false}).order('id').order('created_at',{referencedTable:'order_items',ascending:true}))}
+async function loadOrders(){orders=await fetchAll(()=>db.from('orders').select('id,order_no,term,customer_name,paid,balance_returned_amount,balance_returned_at,notes,created_at,updated_at,order_items(id,book_id,print_spec,quantity,unit_price,allocated,missing,printed_qty,delivered_qty,created_at,books(id,name,stock,price,term))',{count:'exact'}).order('order_no',{ascending:false}).order('id').order('created_at',{referencedTable:'order_items',ascending:true}))}
 async function loadWithdrawals(){withdrawals=await fetchAll(()=>db.from('withdrawals').select('id,amount,purpose,withdrawn_by,created_at',{count:'exact'}).order('created_at',{ascending:false}).order('id'))}
 function paidTotal(){return orders.reduce((s,o)=>s+(Number(o.paid)||0),0)}
 function withdrawnTotal(){return withdrawals.reduce((s,w)=>s+(Number(w.amount)||0),0)}
@@ -1782,7 +1815,7 @@ async function startApp(revision=authRevision){
 }
 db.auth.onAuthStateChange((evt)=>{
   if(evt==='SIGNED_OUT'){
-    manualRows=[];resetCharge();clearInventoryForm();activeTerm=2;
+    manualRows=[];resetCharge();clearInventoryForm();activeTerm=2;orderSection=0;
     authRevision++;
     if(realtimeChannel){db.removeChannel(realtimeChannel);realtimeChannel=null}
     PrintDesk.signOut();
@@ -2151,6 +2184,8 @@ async function saveOrder(){
     suppressRefresh=false;
     await refreshAll();
     alert(editing?'تم تعديل الطلب بنجاح':'تم حفظ الطلب بنجاح');
+    orderSection=editing?Number(orders.find(o=>o.id===editingId)?.term||0):2;
+    el('orderSearch').value='';
     newOrder();
     show('orders');
   }catch(e){
@@ -2215,13 +2250,12 @@ function orderMatches(o,q){
 }
 function renderOrders(){
   const q=(el('orderSearch')?.value||'').toLowerCase();
-  const rows=orders.filter(o=>
-    !isOrderFullyDelivered(o) &&
+  const rows=sectionOrders(false).filter(o=>
     orderMatches(o,q.trim())
   );
 
   if(!rows.length){
-    el('ordersTable').innerHTML='<p class="empty">'+(q?'مفيش طلبات مطابقة للبحث.':'كل الطلبات اتسلّمت.')+'</p>';
+    el('ordersTable').innerHTML='<p class="empty">'+(q?'مفيش طلبات مطابقة للبحث.':'مفيش طلبات قيد التنفيذ هنا.')+'</p>';
     return;
   }
   el('ordersTable').innerHTML=
@@ -2296,6 +2330,7 @@ async function markItemPrinted(itemId){
     await refreshAll();
     const book=books.find(b=>b.id===bookId)||findBook(bookName);
     if(!item.print_spec&&hadShortage&&book&&Number(book.price||0)<=0){
+      chooseTerm(book.term);
       selectInventoryBook(book.id);
       show('inventory');
       setTimeout(()=>{const priceInput=el('invPrice');if(priceInput){priceInput.focus();priceInput.select()}},100);
@@ -2363,8 +2398,7 @@ function renderCompletedResults(){
   if(!target)return;
 
   const searchValue=(el('completedSearch')?.value||'').trim().toLowerCase();
-  const rows=orders.filter(o=>
-    isOrderFullyDelivered(o) &&
+  const rows=sectionOrders(true).filter(o=>
     orderMatches(o,searchValue)
   );
 
