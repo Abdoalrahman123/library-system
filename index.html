@@ -929,7 +929,7 @@ const PrintDesk=(()=>{
     s.range?'صفحات '+s.range:'كل الصفحات ('+s.pages+')',money(s.rate)+' ج '+basisName(s.basis)].join(' · ');
  }
  function name(item){
-  return item.print_spec?item.print_spec.label+' — '+describe(item.print_spec):item.books?.name?item.books.name+(item.books.term?' · '+termName(item.books):''):'';
+  return item.print_spec?item.print_spec.label+' — '+describe(item.print_spec):item.books?.name?item.books.name+(item.wire_binding?' + سلك':'')+(item.books.term?' · '+termName(item.books):''):'';
  }
  function status(message='',error=false){
   el('jobStatus').textContent=message;
@@ -1702,7 +1702,7 @@ async function fetchAll(make){
   return [...seen.values()];
 }
 async function loadBooks(){books=await fetchAll(()=>db.from('books').select('*',{count:'exact'}).order('name').order('id'))}
-async function loadOrders(){orders=await fetchAll(()=>db.from('orders').select('id,order_no,term,customer_name,paid,balance_returned_amount,balance_returned_at,notes,created_at,updated_at,order_items(id,book_id,print_spec,quantity,unit_price,allocated,missing,printed_qty,delivered_qty,created_at,books(id,name,stock,price,term))',{count:'exact'}).order('order_no',{ascending:false}).order('id').order('created_at',{referencedTable:'order_items',ascending:true}))}
+async function loadOrders(){orders=await fetchAll(()=>db.from('orders').select('id,order_no,term,customer_name,paid,balance_returned_amount,balance_returned_at,notes,created_at,updated_at,order_items(id,book_id,wire_binding,print_spec,quantity,unit_price,allocated,missing,printed_qty,delivered_qty,created_at,books(id,name,stock,price,term))',{count:'exact'}).order('order_no',{ascending:false}).order('id').order('created_at',{referencedTable:'order_items',ascending:true}))}
 async function loadWithdrawals(){withdrawals=await fetchAll(()=>db.from('withdrawals').select('id,amount,purpose,withdrawn_by,created_at',{count:'exact'}).order('created_at',{ascending:false}).order('id'))}
 function paidTotal(){return orders.reduce((s,o)=>s+(Number(o.paid)||0),0)}
 function withdrawnTotal(){return withdrawals.reduce((s,w)=>s+(Number(w.amount)||0),0)}
@@ -1980,15 +1980,20 @@ function bookMatches(q,pool=books){
     .sort((a,b)=>b.score-a.score)
     .map(x=>x.b);
 }
+function deliveredItem(bookId){
+  return editingId && orders.find(o=>o.id===editingId)?.order_items?.find(i=>i.book_id===bookId && Number(i.delivered_qty)>0);
+}
 function bookForLine(l){
   const pool=orderBookPool();
   const book=l.book_id?pool.find(b=>b.id===l.book_id):findBook(l.name,pool);
-  if(!editingId||!book)return book;
+  if(!book)return book;
+  const priced={...book,price:Number(book.price||0)+(l.wire_binding?15:0)};
+  if(!editingId)return priced;
   const item=orders.find(o=>o.id===editingId)?.order_items?.find(i=>i.book_id===book.id);
-  if(!item)return book;
+  if(!item)return priced;
   // Existing allocations stay available on edit. Delivered lines keep their invoice price.
   return {...book,stock:Number(book.stock||0)+Number(item.allocated||0),
-    price:Number(item.delivered_qty)>0?(item.unit_price??book.price):book.price};
+    price:Number(item.delivered_qty)>0?(item.unit_price??priced.price):priced.price};
 }
 function lineBook(i,v){
   if(!lines[i])return;
@@ -2003,6 +2008,10 @@ function lineBook(i,v){
 
   if(row?.querySelector('.line-price')){
     const match=bookForLine(lines[i]);
+    const locked=deliveredItem(match?.id);
+    const wire=row.querySelector('.line-wire');
+    wire.disabled=!!locked;
+    if(locked)wire.checked=lines[i].wire_binding=locked.wire_binding;
     const price=Number(match?.price||0);
     const status=lineStatus(lines[i],match);
     row.querySelector('.line-price').textContent=money(price);
@@ -2085,6 +2094,8 @@ function renderLines(){
 
   lines.forEach((l,i)=>{
     const b=bookForLine(l);
+    const locked=deliveredItem(b?.id);
+    if(locked)l.wire_binding=locked.wire_binding;
     const qty=Math.max(1,parseInt(l.qty,10)||1);
     l.qty=qty;
     const price=b?Number(b.price)||0:0;
@@ -2103,10 +2114,19 @@ function renderLines(){
     tr.innerHTML=
       '<td class="field"><input aria-label="اسم الكتاب" class="line-book-input" '+(!orderTerm?'disabled placeholder="اختار الترم الأول أو الثاني" ':'')+(protectedLine(i)?'readonly ':'')+'data-index="'+i+'" value="'+esc(l.name||'')+'" autocomplete="off"><div id="suggest'+i+'" class="suggest hidden"></div><small class="muted line-term">'+(b?termName(b):'')+'</small></td>'+
       '<td><input aria-label="الكمية" class="line-qty-input" data-index="'+i+'" type="number" min="1" step="1" value="'+qty+'"></td>'+
-      '<td class="line-price">'+money(price)+'</td>'+
+      '<td><span class="line-price">'+money(price)+'</span>'+
+      '<label style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:13px;white-space:nowrap">'+
+      '<input type="checkbox" class="line-wire" style="width:17px;height:17px;margin:0;min-height:0" '+(l.wire_binding?'checked ':'')+(!orderTerm||locked?'disabled':'')+'> سلك (+١٥ ج)</label></td>'+
       '<td class="line-total">'+money(price*qty)+'</td>'+
       '<td class="line-status">'+status+'</td>'+
       '<td>'+(protectedLine(i)?'—':'<button class="red" type="button" onclick="removeLine('+i+')">'+(isAdmin()?'حذف':'إلغاء السطر')+'</button>')+'</td>';
+    tr.querySelector('.line-wire').addEventListener('change',e=>{
+      l.wire_binding=e.target.checked;
+      const price=bookForLine(l)?.price||0;
+      tr.querySelector('.line-price').textContent=money(price);
+      tr.querySelector('.line-total').textContent=money(price*l.qty);
+      calcOrder();
+    });
     tb.appendChild(tr);
   });
 
@@ -2157,6 +2177,7 @@ function readVisibleOrderLines(){
   return [...el('lines').querySelectorAll('tr')].map((row,i)=>({
     name:(row.querySelector('.line-book-input')?.value||'').trim(),
     qty:Math.max(1,parseInt(row.querySelector('.line-qty-input')?.value,10)||1),
+    wire_binding:row.querySelector('.line-wire').checked,
     book_id:lines[i]?.book_id||null
   })).filter(x=>x.name);
 }
@@ -2174,8 +2195,12 @@ function mergedDraft(){
     const b=l.book_id?pool.find(x=>x.id===l.book_id):findBook(name,pool);
     const key=b?('id:'+b.id):('name:'+name.toLowerCase());
 
+    if(map.has(key)&&map.get(key).wire_binding!==l.wire_binding){
+      alert('اختار نفس حالة السلك لكل نسخ كتاب «'+name+'» في الطلب.');
+      return null;
+    }
     if(map.has(key))map.get(key).qty+=qty;
-    else map.set(key,{book_id:b?.id||null,name:b?.name||name,qty});
+    else map.set(key,{wire_binding:l.wire_binding,book_id:b?.id||null,name:b?.name||name,qty});
   }
 
   return [...map.values()];
@@ -2189,6 +2214,7 @@ async function saveOrder(){
   if([...el('lines').querySelectorAll('.line-qty-input')].some(input=>!input.value||!input.checkValidity()))return alert('الكمية لازم تكون عدد صحيح أكبر من صفر');
   const customer=el('customer').value.trim();
   const draft=mergedDraft();
+  if(!draft)return;
 
   if(!customer)return alert('اكتب اسم العميل');
   if(!draft.length)return alert('أضف كتابًا واحدًا على الأقل');
@@ -2212,6 +2238,7 @@ async function saveOrder(){
     const payload=draft.map(item=>({
       book_id:item.book_id||null,
       term:orderTerm,
+      wire_binding:item.wire_binding,
       name:String(item.name||'').trim(),
       quantity:Math.max(1,parseInt(item.qty,10)||1)
     }));
@@ -2240,7 +2267,7 @@ async function saveOrder(){
   }finally{el('saveBtn').disabled=false}
 }
 
-function editOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;if(o.order_items?.some(i=>i.print_spec))return PrintDesk.edit(o);editingId=id;orderTerm=Number(o.term||2);updateOrderTermUI();el('orderTitle').textContent='تعديل الطلب #'+o.order_no;el('saveBtn').textContent='حفظ التعديل';el('customer').value=o.customer_name||'';el('paid').value=o.paid||0;el('notes').value=o.notes||'';el('orderNo').value=o.order_no;lines=(o.order_items||[]).map(i=>({originalId:i.book_id,book_id:i.book_id,name:i.books?.name||'',qty:Math.max(1,parseInt(i.quantity,10)||1)}));if(!lines.length)lines=[{book_id:null,name:'',qty:1}];renderLines();show('newOrder')}
+function editOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;if(o.order_items?.some(i=>i.print_spec))return PrintDesk.edit(o);editingId=id;orderTerm=Number(o.term||2);updateOrderTermUI();el('orderTitle').textContent='تعديل الطلب #'+o.order_no;el('saveBtn').textContent='حفظ التعديل';el('customer').value=o.customer_name||'';el('paid').value=o.paid||0;el('notes').value=o.notes||'';el('orderNo').value=o.order_no;lines=(o.order_items||[]).map(i=>({originalId:i.book_id,wire_binding:!!i.wire_binding,book_id:i.book_id,name:i.books?.name||'',qty:Math.max(1,parseInt(i.quantity,10)||1)}));if(!lines.length)lines=[{book_id:null,name:'',qty:1}];renderLines();show('newOrder')}
 async function addPayment(id){const entry=prompt('قيمة الدفعة الجديدة؟','0');if(entry===null)return;const amount=parseNum(entry);if(!(amount>0)||!Number.isFinite(amount)||Number(amount.toFixed(2))!==amount)return alert('أدخل مبلغًا صحيحًا بحد أقصى رقمين بعد العلامة');try{const {error}=await db.rpc('add_library_payment',{p_order_id:id,p_amount:amount});if(error)throw error;await refreshAll()}catch(e){alert('حصل خطأ: '+e.message)}}
 async function addCompletedPayment(id){
   const order=orders.find(o=>o.id===id);
