@@ -547,8 +547,8 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
     <p class="muted">المدير يقدر يحفظ سعر كل إعداد لكل الأجهزة. تقدر تغيّر سعر ملف واحد من صفّه من غير ما تغيّر السعر المحفوظ.</p>
     <div class="actions admin-only">
      <select id="jobRateSize" aria-label="مقاس الورق" onchange="PrintDesk.pickRate()"><option>A4</option><option>A3</option><option>A5</option></select>
-     <select id="jobRateColor" aria-label="نوع الطباعة" onchange="PrintDesk.pickRate()"><option value="bw">أبيض وأسود</option><option value="color">ألوان</option></select>
-     <select id="jobRateSides" aria-label="الأوجه" onchange="PrintDesk.pickRate()"><option value="1">وجه واحد</option><option value="2">وجهين</option></select>
+     <select id="jobRateColor" aria-label="نوع الطباعة" onchange="PrintDesk.pickRate()"><option value="bw">أبيض وأسود</option><option value="color" selected>ألوان</option></select>
+     <select id="jobRateSides" aria-label="الأوجه" onchange="PrintDesk.pickRate()"><option value="1">وجه واحد</option><option value="2" selected>وجهين</option></select>
      <select id="jobRateBasis" aria-label="وحدة السعر"><option value="sheet">للورقة</option><option value="face">للوجه المطبوع</option></select>
      <input id="jobRate" type="text" inputmode="decimal" placeholder="السعر بالجنيه" aria-label="السعر بالجنيه">
      <button type="button" onclick="submitOnce(this,PrintDesk.saveRate)">حفظ السعر</button>
@@ -1051,7 +1051,7 @@ const PrintDesk=(()=>{
     try{
      if(g.label.length>350)throw Error('اسم طويل جدًا');
      const pages=await countPages(g);
-     const r={...g,uid:++sequence,id:null,pages,range:'',copies:1,nup:1,size:'A4',color:'bw',sides:1,printed:0,delivered:0};
+     const r={...g,uid:++sequence,id:null,pages,range:'',copies:1,nup:1,size:'A4',color:'color',sides:2,printed:0,delivered:0};
      applyRate(r);pending.push(r);
     }catch(e){failures.push(g.label+' — '+e.message)}
    }
