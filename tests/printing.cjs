@@ -20,7 +20,7 @@ const db={
  from(n){assert.equal(n,'print_rates');return {select:async()=>({data:rates}),upsert:async e=>{rates.push(e);return {}}}},
  async rpc(n,params){
   assert.equal(n,'save_print_order');calls.push(params);
-  const o={id:'uid',order_no:7,updated_at:'version',created_at:new Date(),paid:params.p_paid,customer_name:params.p_customer_name,
+  const o={id:'uid',order_no:7,updated_at:'version',created_at:new Date(),paid:params.p_paid,customer_phone:params.p_phone,customer_name:params.p_customer_name,
     order_items:params.p_items.map((i,j)=>({id:'id'+j,print_spec:{...i.spec,position:j+1},unit_price:desk.quote({...i.spec,copies:i.copies}).unit/100,
     printed_qty:0,delivered_qty:0,quantity:i.copies}))};
   records.splice(0,1,o);return {data:{id:o.id,order_no:o.order_no,updated_at:o.updated_at}};
@@ -31,7 +31,8 @@ const context=vm.createContext({document:{baseURI:pathToFileURL(path.join(root,'
  esc:t=>String(t).replaceAll('<','&lt;').replaceAll('"','&quot;'),money:x=>Number(x).toFixed(2)});
 context.window=context;
 const financials='function orderFinancials'+html.split('function orderFinancials')[1].split('function bookIcon')[0];
-const desk=vm.runInContext(financials+'\nconst PrintDesk='+code+'\nPrintDesk',context,{
+const mobile='function orderMobile'+html.split('function orderMobile')[1].split('function readyText')[0];
+const desk=vm.runInContext(financials+mobile+'\nconst PrintDesk='+code+'\nPrintDesk',context,{
  filename:path.join(root,'printing.js'),importModuleDynamically:vm.constants.USE_MAIN_CONTEXT_DEFAULT_LOADER
 });
 (async()=>{
@@ -72,7 +73,7 @@ const desk=vm.runInContext(financials+'\nconst PrintDesk='+code+'\nPrintDesk',co
  await Promise.all([desk.save(),desk.save()]);
  assert.equal(calls.length,1);
  assert.equal(calls[0].p_expected_total,9.30);
- assert(!JSON.stringify(calls).includes('01012345678'));
+ assert.equal(calls[0].p_phone,'201012345678');assert.equal(el('jobPhone').value,'01012345678');
  assert(!JSON.stringify(calls).includes('files'));
  desk.share();assert.match(el('shareText').value,/فاتورة طلب رقم 7/);
  assert.match(el('shareText').value,/باقي قيمة الطلب 7.00/);

@@ -1,0 +1,19 @@
+name: PDF catalog and print regression
+on:
+  push:
+    branches: [pdf-inventory]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node tests/core.cjs
+      - run: node tests/printing.cjs

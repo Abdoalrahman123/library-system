@@ -567,6 +567,7 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
     <input id="jobFolder" type="file" class="hidden" multiple webkitdirectory directory onchange="PrintDesk.add(this,true)">
     <button type="button" onclick="document.getElementById('jobFiles').click()">＋ إضافة PDF أو صور</button>
     <button type="button" class="folder-btn" onclick="document.getElementById('jobFolder').click()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5q0-1 2-1h5l3 3h7q1 0 1 2v9q0 2-2 2H5q-2 0-2-2ZM3 9h18"/></svg>إضافة فولدر</button>
+    <button type="button" class="admin-only green" onclick="Catalog.open()">استيراد PDF للمخزن</button>
     <span class="muted">صور كل فولدر في صف واحد، وكل PDF في صف مستقل.</span>
    </div>
    <p id="jobStatus" role="status"></p>
@@ -649,6 +650,34 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
 <button type="button" id="term2" onclick="chooseTerm(2)">الترم الثاني</button>
 <span id="termCount" class="muted"></span>
 </div>
+<details class="admin-only" id="pdfCatalog" style="margin:14px 0;padding:14px;border:1px solid #abd6d1;background:#f5fbfa;border-radius:14px">
+<summary style="font-weight:800;color:#105e5c;cursor:pointer">استيراد وتسعير ملفات PDF للمخزن</summary>
+<p class="muted">المقارنة بالترم المختار. ملف جديد في الترم الثاني؟ ابتدائي ١٠٠ ج، إعدادي ١٢٠ ج، ملحق ٢٠ ج. الحفظ بالاسم والسعر فقط وبرصيد صفر. ملفاتك بتفضل على جهازك.</p>
+<div class="actions">
+<input id="pdfPick" class="hidden" type="file" multiple accept=".pdf,application/pdf" onchange="Catalog.read(this)">
+<input id="pdfFolder" class="hidden" type="file" webkitdirectory directory multiple onchange="Catalog.read(this)">
+<button class="green" onclick="document.getElementById('pdfPick').click()">＋ اختيار ملفات PDF</button>
+<button onclick="document.getElementById('pdfFolder').click()">اختيار فولدر كامل</button>
+<button class="gray" onclick="Catalog.reset()">مسح المعاينة</button>
+</div>
+<p role="status" id="pdfInfo" style="font-weight:bold"></p>
+<div id="pdfReview" hidden>
+<div class="actions">
+<select id="pdfFilter" style="width:auto" aria-label="حالة الملف" onchange="Catalog.draw()">
+<option value="">كل الحالات</option><option value="fresh">جديد بسعر</option><option value="check">محتاج مراجعة</option>
+<option value="found">موجود</option><option value="reserved">محجوز</option><option value="duplicate">مكرر</option></select>
+<input id="pdfQuery" type="search" style="max-width:300px" placeholder="بحث في أسماء الملفات" oninput="Catalog.draw()">
+<button class="gray" onclick="Catalog.select(true)">تحديد نتائج البحث الجاهزة</button>
+<button class="gray" onclick="Catalog.select(false)">إلغاء تحديد النتائج</button>
+</div>
+<div style="max-height:450px;overflow:auto;margin:12px 0;border-radius:10px;background:white"><table style="min-width:750px;margin:0">
+<thead style="position:sticky;top:0;z-index:1;background:#e3f0f0"><tr><th>حفظ</th><th>الملف واسم الصنف</th><th>حالة المخزن</th><th>المرحلة</th><th>السعر بالجنيه</th></tr></thead>
+<tbody id="pdfRows"></tbody></table></div>
+<div class="actions"><button id="pdfSave" class="green" onclick="Catalog.save()">حفظ المحدد</button>
+<span id="pdfCount" class="muted"></span></div>
+</div>
+<div id="pdfResult" role="status"></div>
+</details>
 <div class="admin-only" id="pendingPanel" hidden style="padding:15px;background:#fff8e7;border:1px solid #efcd87;border-radius:14px;margin:12px 0">
 <label for="pendingChoice" style="font-weight:800">حجوزات في انتظار التسعير</label>
 <select id="pendingChoice" onchange="pickReservation(this.value)" style="margin:8px 0"></select>
@@ -1900,7 +1929,7 @@ db.auth.onAuthStateChange((evt)=>{
     manualRows=[];resetCharge();clearInventoryForm();activeTerm=2;orderSection=0;
     authRevision++;
     lastRevision=null;
-    PrintDesk.signOut();el('orderPhone').value='';el('stationCode').value='';el('stationState').textContent='';
+    PrintDesk.signOut();Catalog.reset(true);el('orderPhone').value='';el('stationCode').value='';el('stationState').textContent='';
     books=[];orders=[];withdrawals=[];userRole=null;applyRole();
     activityRequest++;attendanceRequest++;activityMonth='';activityPeople=[];managerPermissionContext='';
     for(const id of ['activityOwner','orderActivityTable','orderActivitySummary','attendanceSummary','attendanceTable','attendanceEmployee','deductionEmployee','employeeDeductionsTable','employeeAttendanceActions','permissionIntervalSelect'])el(id).replaceChildren();
@@ -2037,7 +2066,7 @@ function termName(b){return Number(b?.term)===1?'الترم الأول':'الت�
 function termBooks(){return books.filter(b=>Number(b.term||2)===activeTerm)}
 function chooseTerm(v){
  activeTerm=Number(v)===1?1:2;
- clearInventoryForm();el('stockSearch').value='';renderInventory();
+ clearInventoryForm();el('stockSearch').value='';renderInventory();Catalog.draw();
 }
 function matchingBooks(name,pool=books){
  const n=searchNormalize(name);
@@ -2079,6 +2108,137 @@ function schoolPrice(name,term=2){
  if(/^(ال)?(مفكر[ةه]|اجابات|اجابه|اجابة|نماذج|مذكر[هة]|مراجعة|مراجعه|تصوير)( |$)/.test(n))return null;
  return primary?100:120;
 }
+// Read names and relative paths locally. No PDF data is sent to the server.
+const Catalog=(()=>{
+ let list=[],busy=false,skipped=0,serial=0;
+ const labels={fresh:'جديد',found:'موجود',reserved:'محجوز بانتظار التسعير',check:'راجع الاسم أو المرحلة',duplicate:'مكرر في الاختيار'};
+ const levels={100:'ابتدائي',120:'إعدادي',20:'ملحق'};
+ const norm=s=>schoolLabel(PrintDesk.digits(String(s??'').normalize('NFKC')).replace(/[ـ\u064b-\u065f\u0670]/g,'')).replace(/[ة]/g,'ه');
+ const gradeWords=['اول','اولي','ثاني','ثانيه','ثالث','ثالثه','رابع','رابعه','خامس','خامسه','سادس','سادسه'];
+ function key(name){
+  let n=norm(name.replace(/\.pdf$/i,''));
+  n=n.replace(/(^| )(?:(?:ال)?صف )?(?:ال)?(اول|اولي|ثانيه?|ثالثه?|رابعه?|خامسه?|سادسه?|[1-6]) *(?:ال)?(ابتدائيه?|ابتداييه?|اعداديه?|ب|ع)(?= |$)/g,
+    (_,gap,word,stage)=>gap+(Number(word)||1+Math.floor(gradeWords.indexOf(word)/2))+(stage==='ع'||stage.startsWith('اعد')?'ع':'ب'));
+  return n.replace(/(^| )(?:ال)?ترم (?:ال)?(?:ثاني|تاني|2)(?= |$)/g,' ').replace(/\s+/g,' ').trim()||name.trim().toLowerCase();
+ }
+ function detect(name){
+  const n=norm(name);
+  if(/(^| )(?:ال)?(?:ثانوي[هه]?|روضة|روضه|كي جي|kg[12]?|[1-3] *ث|secondary)( |$)/.test(n))return null;
+  const a=/(^| )((?:ال)?ابتدا(?:ئي|يي|ي|ء)ه?|[1-6] *ب|ب *[1-6]|primary|prim|grade *[1-6]|p[1-6])( |$)/.test(n);
+  const b=/(^| )((?:ال)?اعداديه?|[1-3] *ع|ع *[1-3]|prep|preparatory|grade *[7-9]|prep[1-3])( |$)/.test(n);
+  if(a&&b)return null;
+  if(isSupplement(name))return 20;
+  return a?100:b?120:null;
+ }
+ function plan(rows,pool,term){
+  const here=new Map(),other=new Set(),used=new Set();
+  for(const book of pool){
+   const k=key(book.name);
+   if(Number(book.term||2)!==term){other.add(k);continue}
+   if(!here.has(k))here.set(k,[]);
+   here.get(k).push(book);
+  }
+  for(const r of rows){
+   const k=key(r.name),matches=here.get(k)||[],found=matches[0];
+   const hasTermOne=/(^| )(?:ال)?ترم *(?:ال)?(?:اول|1)( |$)/.test(norm(r.name));
+   r.auto=detect(r.name);
+   r.locked=schoolPrice(r.name,2);
+   r.price=found?Number(found.price):r.locked||r.manual||r.auto;
+   r.other=other.has(k);r.found=found;r.conflicts=matches.length;
+   r.block=!r.name.trim()||r.name.length>300||/[\x00-\x1f]/.test(r.name)||(hasTermOne&&term===2);
+   r.state=used.has(k)?'duplicate':found?(found.awaiting_price?'reserved':'found'):
+     r.block||!r.price?'check':'fresh';
+   used.add(k);
+   if(r.state!=='fresh')r.take=false;
+   else if(r.take==null)r.take=true;
+  }
+  return rows;
+ }
+ function reset(force=false){
+  if(busy&&!force)return;
+  serial++;list=[];skipped=0;busy=false;
+  el('pdfQuery').value='';el('pdfFilter').value='';
+  el('pdfInfo').textContent='';el('pdfResult').textContent='';
+  el('pdfRows').innerHTML='';el('pdfReview').hidden=true;
+ }
+ async function read(input){
+  const files=Array.from(input.files||[]);input.value='';
+  if(!files.length||busy||!isAdmin())return;
+  const rows=[];
+  for(const f of files){
+   if(!/\.pdf$/i.test(f.name)||f.name.startsWith('._'))continue;
+   const name=f.name.replace(/\.pdf$/i,'').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim();
+   rows.push({path:f.webkitRelativePath||f.name,name,id:rows.length});
+  }
+  if(!rows.length)return alert('مفيش ملفات PDF في الاختيار.');
+  if(list.length&&!confirm('تستبدل المعاينة الحالية بالاختيار الجديد؟'))return;
+  reset();list=rows;skipped=files.length-rows.length;
+  draw();
+ }
+ function shown(){
+  const q=norm(el('pdfQuery').value),type=el('pdfFilter').value;
+  return list.filter(r=>(!type||r.state===type)&&(!q||norm(r.name+' '+r.path).includes(q)));
+ }
+ function tally(){
+  const n=list.filter(r=>r.take&&r.state==='fresh').length;
+  el('pdfSave').disabled=busy||!n||activeTerm!==2;
+  el('pdfCount').textContent=activeTerm!==2?'المقارنة بالترم الأول فقط. اختار الترم الثاني للإضافة.':'محدد للحفظ من كل النتائج: '+n+' · رصيد كل صنف جديد صفر';
+ }
+ function draw(){
+  if(!list.length||!isAdmin())return;
+  const counts={};
+  for(const r of plan(list,books,activeTerm))counts[r.state]=(counts[r.state]||0)+1;
+  el('pdfReview').hidden=false;
+  el('pdfInfo').textContent=termName({term:activeTerm})+' · '+list.length+' PDF   |   '+Object.keys(labels).map(k=>labels[k]+' '+(counts[k]||0)).join(' · ')+(skipped?' · ملفات مستبعدة '+skipped:'');
+  const rows=shown();
+  el('pdfRows').innerHTML=rows.map(r=>{
+   const id=r.id,can=r.state==='fresh'&&activeTerm===2&&!busy;
+   const msg=r.conflicts>1?'أكتر من اسم مطابق، راجع المخزن':r.found?r.found.name+' · متاح '+r.found.stock:r.block?'راجع الترم وطول الاسم':r.other?'له اسم مطابق في الترم الآخر':'';
+   const changeable=!r.found&&r.state!=='duplicate'&&!r.block&&!r.locked;
+   const options=[100,120,...(isSupplement(r.name)?[20]:[])];
+   return '<tr><td><input aria-label="تحديد الصنف '+(id+1)+'" type="checkbox" style="width:auto" '+(can?'':'disabled ')+(r.take&&can?'checked ':'')+'onchange="Catalog.toggle('+id+',this.checked)"></td>'+
+    '<td style="min-width:265px"><input aria-label="اسم الصنف '+(id+1)+'" '+(busy?'disabled ':'')+'value="'+esc(r.name)+'" onchange="Catalog.rename('+id+',this.value)"><small class="muted" dir="auto" style="display:block;overflow-wrap:anywhere;max-width:410px">'+esc(r.path)+'</small></td>'+
+    '<td class="'+(r.state==='fresh'?'ok':r.state==='check'?'warn':'')+'">'+labels[r.state]+(msg?'<br><small class="muted">'+esc(msg)+'</small>':'')+'</td>'+
+    '<td>'+(changeable?'<select style="min-width:115px" aria-label="المرحلة '+(id+1)+'" '+(busy?'disabled ':'')+'onchange="Catalog.level('+id+',this.value)"><option value="">اختار المرحلة</option>'+options.map(p=>'<option value="'+p+'" '+(r.price===p?'selected':'')+'>'+levels[p]+'</option>').join('')+'</select>':(levels[r.found?r.auto:r.price]||'—'))+'</td>'+
+    '<td><bdi>'+(r.state==='reserved'||r.state==='duplicate'||r.block&&!r.found||r.price==null?'—':money(r.price))+'</bdi></td></tr>';
+  }).join('')||'<tr><td colspan="5">مفيش ملفات مطابقة</td></tr>';
+  tally();
+ }
+ function toggle(i,yes){if(!busy&&list[i]?.state==='fresh')list[i].take=yes;tally()}
+ function select(on){if(!busy&&activeTerm===2)for(const r of shown())if(r.state==='fresh')r.take=on;draw()}
+ function rename(i,name){if(busy)return;Object.assign(list[i],{name:name.trim(),manual:null,take:null});draw()}
+ function level(i,v){if(busy)return;Object.assign(list[i],{manual:Number(v)||null,take:!!v});draw()}
+ async function save(){
+  if(!isAdmin()||activeTerm!==2||busy)return;
+  const selected=plan(list,books,2).filter(r=>r.state==='fresh'&&r.take).map(r=>({name:r.name,price:r.price}));
+  if(!selected.length||!confirm('حفظ '+selected.length+' صنف جديد في الترم الثاني برصيد صفر؟ الموجود والمحجوز مش هيتغيّروا.'))return;
+  const rev=serial;busy=true;draw();
+  let added=0,processed=0,problem='';
+  try{
+   for(let i=0;i<selected.length;i+=200){
+    if(rev!==serial||!isAdmin())return;
+    el('pdfResult').textContent='جاري الحفظ… '+processed+' / '+selected.length;
+    const rows=selected.slice(i,i+200);
+    const {data,error}=await db.rpc('admin_pdf_import',{term:2,rows});
+    if(error||!Number.isInteger(data?.added))throw Error(error?.message||'تعذّر تأكيد الحفظ');
+    added+=data.added;processed+=rows.length;
+   }
+  }catch(e){problem=' · '+e.message+'، راجع المخزن قبل إعادة المحاولة.'}
+  finally{
+   if(rev===serial){
+    const ok=await refreshAll().catch(()=>false);
+    if(rev===serial){
+     busy=false;
+     el('pdfResult').textContent='تم تأكيد إضافة '+added+' صنف برصيد صفر · موجود بالفعل '+(processed-added)+problem+(ok?'':' · حدّث الصفحة عشان تراجع النتيجة.');
+     draw();
+    }
+   }
+  }
+ }
+ function open(){chooseTerm(2);show('inventory');el('pdfCatalog').open=true;el('pdfCatalog').scrollIntoView?.({block:'start'})}
+ return {open,reset,read,draw,select,toggle,rename,level,save,detect,plan,key};
+})();
+
 function syncInventoryPrice(){
  const price=el('invPrice'),fixed=schoolPrice(el('invName').value,activeTerm);
  if(fixed!=null)price.value=fixed;
@@ -2672,6 +2832,7 @@ async function registerReservation(){
  }catch(e){alert(e.message)}
 }
 function renderInventory(){
+ if(el('pdfCatalog').open&&!el('pdfCatalog').contains?.(document.activeElement))Catalog.draw();
  el('reserveOnly').hidden=activeTerm!==2;
  const nPending=fillReservations('pendingChoice','اختار من الحجوزات',selectedBookId);
  el('pendingPanel').hidden=!isAdmin()||activeTerm!==2||!nPending;
