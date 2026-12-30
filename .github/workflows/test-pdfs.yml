@@ -16,4 +16,5 @@ jobs:
         with:
           node-version: 24
       - run: node tests/core.cjs
+      - run: npm install --no-save --ignore-scripts @napi-rs/canvas@0.1.80
       - run: node tests/printing.cjs
