@@ -40,7 +40,7 @@ function fakeClient(){
     channel(){return this},on(){return this},subscribe(){return this},removeChannel(){},
     async rpc(n,args){
       window.calls.push([n,args]);
-      if(n==='mark_library_copy_printed')return {data:{ready:window.readyEvent}};
+      if(n==='mark_library_copy_printed')return {data:{pickup:window.pickupEvent}};
       if(n==='app_role')return {data:window.testRole};
       if(n==='admin_order_activity_month')return {data:{employees:args.p_month==='2026-12-01'?[person,{email:'غير محدد',days:[{...day,work_date:'2026-12-17',orders:[{...order,order_no:4,due:0,net_paid:50}]}]}]:[]}};
       if(n==='employee_my_order_activity_month')return {data:person};
@@ -123,20 +123,23 @@ const values=()=>[...nodes.orderActivitySummary.innerHTML.matchAll(/<b>(.*?)<\/b
  nodes.shareDialog.close=()=>{nodes.shareDialog.open=false};
  await context.markItemPrinted('i1');
  assert.equal(opened.length,0);
- context.readyEvent={phone:'201000000000',order_no:101};
+ context.pickupEvent='queued';
  await context.markItemPrinted('i1');
- assert.match(opened[0],/^https:\/\/wa.me\/201000000000\?text=.*#101.*جاهز للاستلام/);
- assert.doesNotMatch(opened[0],/رصيد|مدفوع|عميل أ/);
- assert.equal(nodes.sharePhone.value,'01000000000');
- context.handleReady({...context.readyEvent,mode:'accepted'});
- context.handleReady({...context.readyEvent,mode:'unknown'});
- assert.equal(opened.length,1);
+ assert.equal(opened.length,0);
+ context.pickupEvent='unlinked';
+ await context.markItemPrinted('i1');
+ assert.equal(opened.length,0);
+ assert.match(context.alerts.at(-1),/بلّغ المدير/);
+ assert.match(context.pickupLabel({pickup_state:'clicked'}),/الضغط/);
+ assert.match(context.pickupLabel({pickup_state:'queued',ready_at:new Date().toISOString()}),/انتظار/);
+ assert.match(context.pickupLabel({pickup_state:'opening',pickup_started_at:new Date(Date.now()-300000).toISOString()}),/راجع/);
  nodes.shareDialog.close();
  const entry={customer_phone:'201000000000',order_no:101,order_items:[{quantity:1,printed_qty:1},{quantity:2,printed_qty:1}]};
  assert(context.orderMatches(entry,'٠١٠٠٠٠٠٠٠٠٠'));
  assert.doesNotMatch(context.customerCell(entry),/واتساب الجاهزية/);
  entry.order_items[1].printed_qty++;
  assert.match(context.customerCell(entry),/واتساب الجاهزية/);
+ assert.doesNotMatch(context.customerCell({...entry,pickup_state:'clicked'}),/واتساب الجاهزية/);
  entry.order_items.forEach(i=>i.delivered_qty=i.quantity);
  assert.doesNotMatch(context.customerCell(entry),/واتساب الجاهزية/);
  context.editOrder('o1');

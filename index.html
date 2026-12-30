@@ -620,6 +620,19 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
 </div></section>
 
 <section id="orders" class="page hidden"><div class="card"><h2>الطلبات</h2>
+<details class="admin-only" style="margin-bottom:16px;padding:12px;background:#eff7f5;border-radius:12px" ontoggle="if(this.open)pickupStatus()">
+ <summary style="cursor:pointer;font-weight:700">واتساب المطبعة · ربط جهاز ويندوز</summary>
+ <p role="status" id="stationState">افتح إعدادات الربط لمراجعة حالة الكمبيوتر.</p>
+ <p>نزّل <a href="./windows-pickup/ElMohandes-Pickup.zip" download>برنامج ويندوز</a> على كمبيوتر المطبعة فقط. فك الضغط وشغّل <bdi>Pickup.exe</bdi>، وانسخ كود الجهاز هنا. افتح واتساب بحساب المطبعة وفعّل التشغيل داخل البرنامج.</p>
+ <label for="stationCode">كود الجهاز من برنامج المطبعة</label>
+ <input id="stationCode" dir="ltr" maxlength="64" autocomplete="off" placeholder="64 characters" spellcheck="false">
+ <div class="actions" style="margin-top:10px">
+  <button class="green" onclick="submitOnce(this,()=>pairStation(true))">ربط الجهاز</button>
+  <button onclick="pickupStatus()">تحديث الحالة</button>
+  <button class="red" onclick="submitOnce(this,()=>pairStation(false))">فك الربط</button>
+ </div>
+ <p class="muted">كمبيوتر واحد يستقبل إشعارات كل الموظفين. سيبه مفتوح والبرنامج شغّال. بعد ١٢ ساعة الرسائل المعلّقة بتتحوّل للمراجعة. الربط غير رسمي وقد يعرّض حساب واتساب للتقييد. استخدمه فقط مع العملاء اللي وافقوا على الإشعار.</p>
+</details>
 <div class="actions order-terms" role="group" aria-label="تصفية حسب ترم الطلب">
 <button type="button" id="ordersTerm1" onclick="chooseOrderSection(1)">الترم الأول</button>
 <button type="button" id="ordersTerm2" onclick="chooseOrderSection(2)">الترم الثاني</button>
@@ -1774,7 +1787,7 @@ async function fetchAll(make){
   return [...seen.values()];
 }
 async function loadBooks(){books=await fetchAll(()=>db.from('books').select('*',{count:'exact'}).order('name').order('id'))}
-async function loadOrders(){orders=await fetchAll(()=>db.from('orders').select('id,order_no,term,customer_name,customer_phone,ready_at,paid,balance_returned_amount,balance_returned_at,notes,created_at,updated_at,order_items(id,book_id,wire_binding,supplement,print_spec,quantity,unit_price,allocated,missing,printed_qty,delivered_qty,created_at,books(id,name,stock,price,term))',{count:'exact'}).order('order_no',{ascending:false}).order('id').order('created_at',{referencedTable:'order_items',ascending:true}))}
+async function loadOrders(){orders=await fetchAll(()=>db.from('orders').select('id,order_no,term,customer_name,customer_phone,ready_at,pickup_state,pickup_started_at,paid,balance_returned_amount,balance_returned_at,notes,created_at,updated_at,order_items(id,book_id,wire_binding,supplement,print_spec,quantity,unit_price,allocated,missing,printed_qty,delivered_qty,created_at,books(id,name,stock,price,term))',{count:'exact'}).order('order_no',{ascending:false}).order('id').order('created_at',{referencedTable:'order_items',ascending:true}))}
 async function loadWithdrawals(){withdrawals=await fetchAll(()=>db.from('withdrawals').select('id,amount,purpose,withdrawn_by,created_at',{count:'exact'}).order('created_at',{ascending:false}).order('id'))}
 function paidTotal(){return orders.reduce((s,o)=>s+(Number(o.paid)||0),0)}
 function withdrawnTotal(){return withdrawals.reduce((s,w)=>s+(Number(w.amount)||0),0)}
@@ -1887,7 +1900,7 @@ db.auth.onAuthStateChange((evt)=>{
     manualRows=[];resetCharge();clearInventoryForm();activeTerm=2;orderSection=0;
     authRevision++;
     lastRevision=null;
-    PrintDesk.signOut();el('orderPhone').value='';
+    PrintDesk.signOut();el('orderPhone').value='';el('stationCode').value='';el('stationState').textContent='';
     books=[];orders=[];withdrawals=[];userRole=null;applyRole();
     activityRequest++;attendanceRequest++;activityMonth='';activityPeople=[];managerPermissionContext='';
     for(const id of ['activityOwner','orderActivityTable','orderActivitySummary','attendanceSummary','attendanceTable','attendanceEmployee','deductionEmployee','employeeDeductionsTable','employeeAttendanceActions','permissionIntervalSelect'])el(id).replaceChildren();
@@ -2448,25 +2461,37 @@ function readyText(no){
 function readyLink(phone,no){
   return 'https://wa.me/'+phone+'?text='+encodeURIComponent(readyText(no));
 }
+async function pickupStatus(){
+  if(!isAdmin())return;
+  const revision=authRevision;
+  const {data,error}=await db.rpc('admin_pickup_status');
+  if(revision!==authRevision||!isAdmin())return;
+  el('stationState').textContent=error||!data?'تعذّر قراءة حالة الجهاز':!data.linked?'مفيش جهاز مربوط':
+    'الجهاز '+data.tag+(data.online?' · اتصل خلال آخر ١٠٠ ثانية':' · مفيش اتصال حديث، تأكد من تشغيل البرنامج');
+}
+async function pairStation(pair){
+  if(!isAdmin())return;
+  const device=pair?el('stationCode').value.trim().toLowerCase():'';
+  if(pair&&!/^[0-9a-f]{64}$/.test(device))return alert('انسخ كود الجهاز كامل من برنامج المطبعة');
+  if(!confirm((pair?'تربط الكمبيوتر '+device.slice(0,8)+' لاستقبال أرقام العملاء وأرقام الطلبات الجاهزة؟':'تفصل كمبيوتر المطبعة؟')+' تغيير الجهاز أو فصله هيوقف إشعاراته المعلقة للمراجعة.'))return;
+  const {data,error}=await db.rpc('admin_pickup_set',{device});
+  if(error||!data?.ok)return alert('تعذّر تغيير الربط. راجع الحالة.');
+  el('stationCode').value='';await pickupStatus();await refreshAll();
+}
+function pickupLabel(o){
+  if(o.pickup_state==='clicked')return 'تم الضغط على إرسال';
+  if(o.pickup_state==='queued'&&Date.now()-Date.parse(o.ready_at)<43200000)return 'في انتظار كمبيوتر المطبعة';
+  if(o.pickup_state==='opening'&&Date.now()-Date.parse(o.pickup_started_at)<120000)return 'جارٍ فتح واتساب المطبعة';
+  return o.pickup_state?'راجع المحادثة قبل الإرسال':'لم يُرسل تلقائيًا';
+}
 function customerCell(o){
   const name=esc(o.customer_name||'');
   if(!o.customer_phone)return name;
   const items=o.order_items||[];
   const ready=items.length&&items.every(i=>Number(i.printed_qty)>=Number(i.quantity))&&items.some(i=>Number(i.delivered_qty||0)<Number(i.quantity));
   return name+'<br><bdi dir="ltr">'+esc(displayMobile(o.customer_phone))+'</bdi>'+
-    (ready?'<br><a target="_blank" rel="noopener noreferrer" class="share-btn" href="'+esc(readyLink(o.customer_phone,o.order_no))+'">واتساب الجاهزية</a>':'');
-}
-function handleReady(info){
-  if(!info)return;
-  if(info.mode==='accepted')return alert('اكتملت الطباعة. واتساب استلم طلب إرسال إشعار للعميل للطلب #'+info.order_no);
-  const uncertain=info.mode==='unknown';
-  el('shareTitle').textContent='طلب #'+info.order_no+' جاهز للاستلام';
-  el('shareText').value=readyText(info.order_no);
-  el('sharePhone').value=displayMobile(info.phone);
-  el('shareStatus').textContent=uncertain?'تعذّر تأكيد الإرسال. راجع المحادثة قبل ما تبعت تاني.':
-    (info.mode==='failed'?'تعذّر الإرسال التلقائي. ':'')+'اضغط إرسال في واتساب. لو المحادثة ما فتحتش، اضغط فتح واتساب هنا.';
-  if(!el('shareDialog').open)el('shareDialog').showModal();
-  if(!uncertain)try{window.open(readyLink(info.phone,info.order_no),'_blank','noopener,noreferrer')}catch{}
+    (ready?'<br><small>'+pickupLabel(o)+'</small>':'')+
+    (ready&&isAdmin()&&(!o.pickup_state||pickupLabel(o).startsWith('راجع'))?'<br><a target="_blank" rel="noopener noreferrer" class="share-btn" href="'+esc(readyLink(o.customer_phone,o.order_no))+'">واتساب الجاهزية يدويًا</a>':'');
 }
 function orderMatches(o,q){
   const digits=PrintDesk.digits(q).replace(/[\s()\-]/g,'').replace(/^(?:\+|00)/,'');
@@ -2556,7 +2581,7 @@ async function markItemPrinted(itemId){
     const {data,error}=await db.rpc('mark_library_copy_printed',{p_order_item_id:itemId});
     if(error)throw error;
     if(revision!==authRevision)return;
-    if(data?.ready)try{handleReady(data.ready)}catch{alert('تمت الطباعة. استخدم واتساب الجاهزية من الطلب.')}
+    if(data?.pickup==='unlinked')alert('الطلب جاهز. مفيش كمبيوتر واتساب مربوط، بلّغ المدير عشان يراجع الرسالة.');
     await refreshAll();
     const book=books.find(b=>b.id===bookId)||findBook(bookName);
     if(!item.print_spec&&hadShortage&&book&&Number(book.price||0)<=0){
