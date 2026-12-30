@@ -17,6 +17,19 @@ jobs:
         shell: cmd
         working-directory: windows-pickup
         run: call Start.cmd test
+      - name: Run an isolated Windows Forms send-button fixture
+        shell: powershell
+        working-directory: windows-pickup
+        timeout-minutes: 1
+        run: |
+          $source = Get-Content -Encoding UTF8 -Raw Pickup.cs
+          $source = $source.Replace('class Pickup : Form','partial class Pickup : Form').Replace('int Main(string[] args)','int NormalMain(string[] args)')
+          $source = $source.Replace('static bool IsWindow(IntPtr hwnd){','static bool IsWindow(IntPtr hwnd){return hwnd==testWindow;} static bool IsAppWindow(IntPtr hwnd){')
+          Set-Content -Encoding UTF8 -Path Testable.cs -Value $source
+          $net = "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319"
+          & "$net\csc.exe" /nologo /target:exe /out:Fixture.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll /r:System.Security.dll "/r:$net\WPF\WindowsBase.dll" "/r:$net\WPF\UIAutomationClient.dll" "/r:$net\WPF\UIAutomationTypes.dll" Testable.cs Fixture.cs
+          if ($LASTEXITCODE -ne 0) {exit 1}
+          .\Fixture.exe
       - uses: actions/upload-artifact@v4
         with:
           name: ElMohandes-Pickup
