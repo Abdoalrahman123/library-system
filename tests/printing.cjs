@@ -59,6 +59,8 @@ const desk=vm.runInContext(financials+mobile+'\nconst PrintDesk='+code+'\nPrintD
  await desk.load();
  await desk.add({files:[file,fakePdf(3)]},false);
  assert.equal(desk.update().valid,false);
+ // Choose the single-sided black-and-white rate being tested for both PDFs.
+ for(const id of [1,2]){desk.change(id,'color','bw');desk.change(id,'sides','1')}
  el('jobRate').value='0.70';
  await desk.saveRate();
  assert.equal(desk.update().total,560);
