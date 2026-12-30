@@ -23,9 +23,72 @@ class Pickup : Form {
  volatile bool active=false;
  string key,tag;
  static string Hex(byte[] bytes){return BitConverter.ToString(bytes).Replace("-","").ToLowerInvariant();}
- static string LoadKey(){
+ static string UserFolder(){
   string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ElMohandesPickup");
   Directory.CreateDirectory(folder);
+  return folder;
+ }
+ static string StartupLink(string folder){
+  if(String.IsNullOrEmpty(folder))throw new DirectoryNotFoundException();
+  return Path.Combine(folder,"ElMohandes Pickup.lnk");
+ }
+ static bool LinkMatches(string folder,string target,bool write){
+  string path=StartupLink(folder);
+  if(!write&&!File.Exists(path))return false;
+  dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell",true));
+  try{
+   dynamic shortcut=shell.CreateShortcut(path);
+   try{
+    if(write){
+     shortcut.TargetPath=target;
+     shortcut.WorkingDirectory=Path.GetDirectoryName(target);
+     shortcut.Description="مطبعة المهندس · إشعارات الاستلام";
+     shortcut.Arguments="";
+     shortcut.WindowStyle=1;
+     shortcut.Save();
+    }
+    return String.Equals((string)shortcut.TargetPath,target,StringComparison.OrdinalIgnoreCase)
+      &&String.IsNullOrEmpty((string)shortcut.Arguments);
+   }finally{Marshal.FinalReleaseComObject(shortcut);}
+  }finally{Marshal.FinalReleaseComObject(shell);}
+ }
+ static void SetStartup(string folder,string target,bool enabled){
+  string path=StartupLink(folder);
+  if(enabled){
+   Directory.CreateDirectory(folder);
+   LinkMatches(folder,target,true);
+  }else if(File.Exists(path)){
+   File.Delete(path);
+  }
+  if(File.Exists(path)!=enabled||(enabled&&!LinkMatches(folder,target,false)))throw new IOException();
+ }
+ static bool Remembered(string folder,string station){
+  string path=Path.Combine(folder,"send-enabled.txt");
+  return File.Exists(path)&&File.ReadAllText(path)==station;
+ }
+ static void Remember(string folder,string station,bool enabled){
+  string path=Path.Combine(folder,"send-enabled.txt");
+  if(enabled)File.WriteAllText(path,station);
+  else if(File.Exists(path))File.Delete(path);
+ }
+ static bool CheckPreferences(){
+  string folder=Path.Combine(Path.GetTempPath(),"Pickup test "+Guid.NewGuid().ToString("N"));
+  Directory.CreateDirectory(folder);
+  try{
+   string target=Application.ExecutablePath;
+   if(LinkMatches(folder,target,false)||Remembered(folder,"station"))return false;
+   SetStartup(folder,target,true);SetStartup(folder,target,true);
+   if(!LinkMatches(folder,target,false)||Directory.GetFiles(folder,"*.lnk").Length!=1)return false;
+   Remember(folder,"station",true);
+   if(!Remembered(folder,"station")||Remembered(folder,"other"))return false;
+   SetStartup(folder,target,false);
+   if(File.Exists(StartupLink(folder))||!Remembered(folder,"station"))return false;
+   Remember(folder,"station",false);
+   return !Remembered(folder,"station");
+  }finally{Directory.Delete(folder,true);}
+ }
+ static string LoadKey(){
+  string folder=UserFolder();
   string path=Path.Combine(folder,"station.bin");
   if(!File.Exists(path)){
    byte[] b=new byte[32];using(var rng=RandomNumberGenerator.Create()){rng.GetBytes(b);}
@@ -35,7 +98,7 @@ class Pickup : Form {
  }
  public Pickup(){
   key=LoadKey();using(var sha=SHA256.Create()){tag=Hex(sha.ComputeHash(Encoding.UTF8.GetBytes(key)));}
-  Text="مطبعة المهندس  |  واتساب الاستلام  ·  2.0"; Width=590;Height=440;
+  Text="مطبعة المهندس  |  واتساب الاستلام  ·  3.0"; Width=590;Height=500;
   Font=new System.Drawing.Font("Segoe UI",11);
   RightToLeft=RightToLeft.Yes;RightToLeftLayout=true;
   FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
@@ -43,16 +106,46 @@ class Pickup : Form {
   Button copy=new Button{Text="نسخ كود الجهاز",Left=15,Top=78,Width=180,Height=39};
   copy.Click+=delegate{try{Clipboard.SetText(tag);copy.Text="تم النسخ";}catch{MessageBox.Show("تعذّر النسخ، جرّب تاني.");}};
   Label id=new Label{Text="الجهاز  "+tag.Substring(0,8),Left=220,Top=87,Width=305,Height=30};
-  start.SetBounds(15,126,535,34);start.Text="تشغيل فتح المحادثة والضغط على إرسال تلقائيًا";
-  start.CheckedChanged+=delegate{
-   if(start.Checked && MessageBox.Show("تأكد إن واتساب المطبعة وحده مفتوح ومفيش حسابات أخرى. البرنامج هيضغط إرسال تلقائيًا عند تطابق الرقم والنص. الأتمتة غير الرسمية ممكن تعرّض الحساب للتقييد. تشغيل؟","تأكيد التشغيل",MessageBoxButtons.YesNo,MessageBoxIcon.Warning)!=DialogResult.Yes){start.Checked=false;return;}
-   active=start.Checked;
-   status.Text=active?"جارٍ الاتصال…":"متوقف";
+  var boot=new CheckBox();
+  boot.SetBounds(15,125,535,34);boot.Text="فتح البرنامج تلقائيًا مع ويندوز";
+  string bootFolder=Environment.GetFolderPath(Environment.SpecialFolder.Startup);
+  bool changing=false;
+  try{boot.Checked=LinkMatches(bootFolder,Application.ExecutablePath,false);}
+  catch{boot.Enabled=false;boot.Text+=" (تعذّر قراءة إعداد ويندوز)";}
+  boot.CheckedChanged+=delegate{
+   if(changing)return;
+   changing=true;
+   try{
+    SetStartup(bootFolder,Application.ExecutablePath,boot.Checked);
+    ShowState(boot.Checked?"تم تفعيل الفتح مع ويندوز. سيب البرنامج في مكانه.":"تم إلغاء الفتح مع ويندوز.",true);
+   }catch{
+    boot.Checked=!boot.Checked;
+    MessageBox.Show("تعذّر تعديل اختصار بدء التشغيل. فك الضغط في مجلد ثابت قابل للكتابة وحاول من جديد.");
+   }finally{changing=false;}
   };
-  status.SetBounds(15,168,535,35); status.Text="متوقف";
-  log.SetBounds(15,205,540,121);
-  Label help=new Label{Left=15,Top=331,Width=540,Height=55,Text="سيب البرنامج مفتوح والجهاز غير مقفول. لو ظهرت «راجع يدويًا» تأكد من المحادثة قبل الإرسال. الضغط على إرسال لا يؤكد وصول الرسالة."};
-  Controls.AddRange(new Control[]{intro,copy,id,start,status,log,help});
+  start.SetBounds(15,160,535,34);start.Text="تشغيل فتح المحادثة والضغط على إرسال تلقائيًا";
+  try{start.Checked=Remembered(UserFolder(),tag);}catch{start.Checked=false;}
+  active=start.Checked;
+  start.CheckedChanged+=delegate{
+   if(changing)return;
+   changing=true;
+   try{
+    if(start.Checked && MessageBox.Show("تأكد إن حساب المطبعة هو الوحيد المستخدم في واتساب. البرنامج هيفتكر اختيارك مع كل تشغيل وهيضغط إرسال عند تطابق الرقم والنص. الأتمتة غير الرسمية ممكن تعرّض الحساب للتقييد. تشغيل؟","تأكيد التشغيل",MessageBoxButtons.YesNo,MessageBoxIcon.Warning)!=DialogResult.Yes){start.Checked=false;return;}
+    active=false;
+    try{
+     Remember(UserFolder(),tag,start.Checked);
+     active=start.Checked;
+    }catch{
+     start.Checked=false;
+     MessageBox.Show("تعذّر حفظ إعداد الإرسال. الإرسال متوقف حاليًا. راجع الإعداد عند إعادة الفتح.");
+    }
+    status.Text=active?"جارٍ الاتصال…":"متوقف";
+   }finally{changing=false;}
+  };
+  status.SetBounds(15,201,535,35); status.Text=active?"جارٍ الاتصال…":"متوقف";
+  log.SetBounds(15,237,540,126);
+  Label help=new Label{Left=15,Top=374,Width=540,Height=76,Text="سيب ملف البرنامج في مكانه. كل اختيار بيتحفظ لوحده. لو عايز توقف الإرسال في المرات الجاية شيل علامة الإرسال. الضغط على إرسال لا يؤكد وصول الرسالة."};
+  Controls.AddRange(new Control[]{intro,copy,id,boot,start,status,log,help});
   Shown+=delegate{var t=new Thread(Loop);t.IsBackground=true;t.SetApartmentState(ApartmentState.MTA);t.Start();};
   FormClosing+=delegate{active=false;};
  }
@@ -240,6 +333,7 @@ class Pickup : Form {
  }
  [STAThread] public static int Main(string[] args){
   if(args.Length==1&&args[0]=="--test"){
+   try{if(!CheckPreferences())return 6;}catch{return 7;}
    string phone="201000000000";
    if(!HeaderPhone("رقم الهاتف: +٢٠ ١٠٠ ٠٠٠ ٠٠٠٠، متصل",phone)||HeaderPhone("+20 100 000 0001",phone)||HeaderPhone("01200000000 / 01000000000",phone)||HeaderPhone("مجموعة 01000000000",phone))return 2;
    if(!IsSend("إرسال الرسالة (Enter)")||!IsSend("Send message")||IsSend("إرسال ملف")||NativeApp("chrome"))return 3;
