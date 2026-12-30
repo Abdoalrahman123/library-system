@@ -124,13 +124,25 @@ const values=()=>[...nodes.orderActivitySummary.innerHTML.matchAll(/<b>(.*?)<\/b
  assert(!context.calls.some(([n])=>n==='save_library_order_v3'));
  context.chooseOrderTerm(2);
  nodes.customer.value='اختبار';
- nodes.lines.querySelectorAll=selector=>selector==='tr'?[{querySelector:s=>({value:s==='.line-book-input'?'رياضة ١':'2'})}]:[];
+ nodes.lines.querySelectorAll=selector=>selector==='tr'?[{querySelector:s=>({value:s==='.line-book-input'?'مذكرة اختبار جديدة':'2'})}]:[];
  nodes.paid.checkValidity=()=>false;await context.saveOrder();
  assert(!context.calls.some(([n])=>n==='save_library_order_v3'));
  nodes.paid.checkValidity=()=>true;
  await Promise.all([context.saveOrder(),context.saveOrder()]);
  assert.equal(context.calls.filter(([n])=>n==='save_library_order_v3').length,1);
-// Use fake data only. Test identical titles in separate terms and a quoted print line.
+assert.equal(context.calls.find(([n])=>n==='save_library_order_v3')[1].p_items[0].reserve,true);
+ run("books=[{id:'future',name:'اسم محجوز',term:2,stock:0,price:0,awaiting_price:true},{id:'free',name:'صنف قديم',term:2,price:0,stock:0}]");
+ context.chooseTerm(2);
+ assert.match(nodes.pendingChoice.innerHTML,/اسم محجوز/);
+ assert.doesNotMatch(nodes.pendingChoice.innerHTML,/صنف قديم/);
+ context.pickReservation('future');
+ assert.equal(nodes.invName.value,'اسم محجوز');
+ assert.equal(nodes.invPrice.value,'');
+ context.pickPrintReservation('future');
+ assert.equal(nodes.stockLabel.value,'اسم محجوز');
+ context.chooseOrderTerm(2);assert.equal(context.bookForLine({book_id:'future',wire_binding:true}).price,0);
+ context.clearInventoryForm();
+ // Use fake data only. Test identical titles in separate terms and a quoted print line.
  run("books=[{id:'o',name:'عربي',term:1,stock:8,price:20},{id:'n',name:'عربي',term:2,stock:2,price:40}]");
  assert.equal(context.calls.find(([n])=>n==='save_library_order_v3')[1].p_items[0].term,2);
  context.newOrder();
