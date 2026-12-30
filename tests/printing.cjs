@@ -93,6 +93,7 @@ const desk=vm.runInContext(financials+mobile+'\nconst PrintDesk='+code+'\nPrintD
  await desk.load(true);
  assert.equal(desk.update().total,930);
  await desk.add({files:[file]},false);
+ desk.change(7,'color','bw');desk.change(7,'sides','1');
  assert.equal(desk.update().total,1680);
  rates[0]={...rates[0],rate:1};
  await desk.load(true);
