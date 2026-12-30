@@ -35,7 +35,7 @@ class Pickup : Form {
  }
  public Pickup(){
   key=LoadKey();using(var sha=SHA256.Create()){tag=Hex(sha.ComputeHash(Encoding.UTF8.GetBytes(key)));}
-  Text="مطبعة المهندس  |  واتساب الاستلام"; Width=590;Height=440;
+  Text="مطبعة المهندس  |  واتساب الاستلام  ·  2.0"; Width=590;Height=440;
   Font=new System.Drawing.Font("Segoe UI",11);
   RightToLeft=RightToLeft.Yes;RightToLeftLayout=true;
   FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
@@ -74,78 +74,148 @@ class Pickup : Form {
    }
   }
  }
+ static string Clean(string text){
+  string s=Regex.Replace((text??"").Normalize(NormalizationForm.FormC),@"[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff\u061c]","");
+  return Regex.Replace(s,@"\s+"," ").Trim();
+ }
+ static string Digits(string text){
+  var s=new StringBuilder();
+  foreach(char c in text){if(c>='٠'&&c<='٩')s.Append((char)('0'+c-'٠'));else if(c>='۰'&&c<='۹')s.Append((char)('0'+c-'۰'));else s.Append(c);}
+  return s.ToString();
+ }
  static bool SamePhone(string text,string phone){
-  var s=Regex.Replace(text??"", @"[\s\u200e\u200f\u202a-\u202e\u2066-\u2069()\-]","");
+  var s=Regex.Replace(Digits(Clean(text)),@"[\s()\-\u2010-\u2015]","");
   return s=="+"+phone||s==phone||s=="00"+phone||(phone.StartsWith("20")&&s==phone.Substring(1));
  }
- static string Clean(string text){return Regex.Replace(text??"", @"[\u200e\u200f\u202a-\u202e\u2066-\u2069]","").Trim();}
- static bool IsSend(string text){return Regex.IsMatch(Clean(text),@"^(Send|Send message|إرسال|ارسال|إرسال رسالة|إرسال الرسالة)(\s*\((Enter|إدخال)\))?$",RegexOptions.IgnoreCase);}
+ static bool HeaderPhone(string label,string phone){
+  var s=Digits(Clean(label));
+  if(SamePhone(s,phone))return true;
+  var m=Regex.Matches(s,@"(?<![0-9])(?:\+|00|0)?[0-9](?:[0-9 ()\-\u2010-\u2015]{6,23})[0-9](?![0-9])");
+  if(m.Count!=1||!SamePhone(m[0].Value,phone))return false;
+  return !Regex.IsMatch(s,@"group|مجموعة|participants|أعضاء",RegexOptions.IgnoreCase);
+ }
+ static bool IsSend(string text){
+  string s=Clean(text).TrimEnd(':','…');
+  return Regex.IsMatch(s,@"^(Send|Send message|Send the message|[إا]رسال( (رسالة|الرسالة|الرساله|رساله))?)(\s*(\((Enter|إدخال|Return)\)|\[Enter\]))?$",RegexOptions.IgnoreCase);
+ }
  static bool Valid(string p,string n){return Regex.IsMatch(p,@"\A[1-9][0-9]{7,14}\z")&&Regex.IsMatch(n,@"\A[0-9]{1,18}\z");}
  static string TextFor(string n){return "أهلاً بحضرتك، طلبك رقم #"+n+" اتطبع بالكامل وجاهز للاستلام من مطبعة المهندس. شكرًا لتعاملك معانا.";}
  static string Link(string phone,string no){return "whatsapp://send?phone="+phone+"&text="+Uri.EscapeDataString(TextFor(no));}
  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
- static string Content(AE e){
-  object v;
-  if(e.TryGetCurrentPattern(ValuePattern.Pattern,out v))return ((ValuePattern)v).Current.Value;
-  if(e.TryGetCurrentPattern(TextPattern.Pattern,out v))return ((TextPattern)v).DocumentRange.GetText(350);
-  return "";
+ [DllImport("user32.dll")] static extern bool IsIconic(IntPtr hwnd);
+ [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
+ static bool NativeApp(string name){
+  return String.Equals(name,"WhatsApp",StringComparison.OrdinalIgnoreCase)||String.Equals(name,"WhatsApp.Root",StringComparison.OrdinalIgnoreCase);
  }
- // Inspect only the foreground WhatsApp window. Do not simulate Enter or click by coordinates.
+ static bool IsWindow(IntPtr hwnd){
+  if(hwnd==IntPtr.Zero||IsIconic(hwnd)||!IsWindowVisible(hwnd))return false;
+  try{using(var p=Process.GetProcessById(AE.FromHandle(hwnd).Current.ProcessId))return NativeApp(p.ProcessName);}catch{return false;}
+ }
+ static IntPtr ChatWindow(){
+  var front=GetForegroundWindow();
+  if(IsWindow(front))return front;
+  // Windows can leave the print program in front even after the deep link opens.
+  IntPtr only=IntPtr.Zero;
+  foreach(string name in new[]{"WhatsApp","WhatsApp.Root"})
+   foreach(Process p in Process.GetProcessesByName(name)){
+    using(p){try{
+      var h=p.MainWindowHandle;
+      if(IsWindow(h)){if(only!=IntPtr.Zero&&only!=h)return IntPtr.Zero;only=h;}
+    }catch(InvalidOperationException){}}
+   }
+  return only;
+ }
+ static bool ExactDraft(AE e,string expected){
+  object v;
+  if(e.TryGetCurrentPattern(ValuePattern.Pattern,out v)){
+   string value=Clean(((ValuePattern)v).Current.Value);
+   if(value.Length!=0)return value==expected;
+  }
+  if(e.TryGetCurrentPattern(TextPattern.Pattern,out v)){
+   string value=Clean(((TextPattern)v).DocumentRange.GetText(600));
+   if(value.Length!=0)return value==expected;
+  }
+  var text=e.FindAll(TreeScope.Descendants,new PropertyCondition(AE.ControlTypeProperty,CT.Text));
+  if(text.Count>12)return false;
+  StringBuilder parts=new StringBuilder();
+  foreach(AE t in text)parts.Append(t.Current.Name);
+  return Clean(parts.ToString())==expected;
+ }
  static bool InChatList(AE e){
   var walker=TreeWalker.ControlViewWalker;
-  for(int i=0;i<15;i++){
+  for(int i=0;i<18;i++){
    e=walker.GetParent(e);
    if(e==null||e.Current.ControlType==CT.Window)break;
    var t=e.Current.ControlType;
-   if(t==CT.ListItem||t==CT.DataItem||t==CT.List||t==CT.TreeItem)return true;
+   if(t==CT.ListItem||t==CT.DataItem||t==CT.List||t==CT.TreeItem||t==CT.Menu||t==CT.MenuItem)return true;
   }
   return false;
  }
- static InvokePattern FindSend(string phone,string msg){
-  var hwnd=GetForegroundWindow(); if(hwnd==IntPtr.Zero)return null;
+ static bool HasPhone(AE e,string phone){
+  var c=e.Current;
+  return HeaderPhone(c.Name,phone)||HeaderPhone(c.HelpText,phone)||SamePhone(c.AutomationId,phone);
+ }
+ static bool SendButton(AE e){
+  var c=e.Current;
+  return c.IsEnabled&&!c.IsOffscreen&&(IsSend(c.Name)||(String.IsNullOrWhiteSpace(c.Name)&&IsSend(c.HelpText))||
+      (String.IsNullOrWhiteSpace(c.Name)&&Regex.IsMatch(c.AutomationId??"","^(SendButton|send-message|send_message_button)$",RegexOptions.IgnoreCase)));
+ }
+ static bool Aligned(System.Windows.Rect b,System.Windows.Rect send,System.Windows.Rect h){
+  if(b.IsEmpty||send.IsEmpty||h.IsEmpty||h.Bottom>b.Top||Math.Abs(send.Bottom-b.Bottom)>Math.Max(105,b.Height))return false;
+  double left=Math.Min(b.Left,send.Left),right=Math.Max(b.Right,send.Right);
+  return h.Left+h.Width/2>=left-85&&h.Left+h.Width/2<=right+85&&send.Left<b.Right+180&&send.Right>b.Left-180;
+ }
+ string lastIssue="تعذّر فتح واتساب";
+ InvokePattern FindSend(IntPtr hwnd,string phone,string msg){
+  if(!IsWindow(hwnd)){lastIssue="نافذة واتساب مش ظاهرة";return null;}
   var window=AE.FromHandle(hwnd);
-  string process=Process.GetProcessById(window.Current.ProcessId).ProcessName;
-  if(!String.Equals(process,"WhatsApp",StringComparison.OrdinalIgnoreCase)&&!String.Equals(process,"WhatsApp.Root",StringComparison.OrdinalIgnoreCase))return null;
   var w=window.Current.BoundingRectangle;
-  if(w.IsEmpty||w.Width<400||w.Height<310)return null;
+  if(w.IsEmpty||w.Width<300||w.Height<300){lastIssue="كبّر نافذة واتساب";return null;}
   var controls=window.FindAll(TreeScope.Descendants,new AndCondition(new PropertyCondition(AE.IsOffscreenProperty,false),
-   new OrCondition(new PropertyCondition(AE.ControlTypeProperty,CT.Text),new PropertyCondition(AE.ControlTypeProperty,CT.Button),new PropertyCondition(AE.ControlTypeProperty,CT.Edit),new PropertyCondition(AE.ControlTypeProperty,CT.Document),new PropertyCondition(AE.ControlTypeProperty,CT.Hyperlink))));
+   new OrCondition(new PropertyCondition(AE.ControlTypeProperty,CT.Text),new PropertyCondition(AE.ControlTypeProperty,CT.Button),new PropertyCondition(AE.ControlTypeProperty,CT.Edit),new PropertyCondition(AE.ControlTypeProperty,CT.Document),new PropertyCondition(AE.ControlTypeProperty,CT.Hyperlink),new PropertyCondition(AE.ControlTypeProperty,CT.Group),new PropertyCondition(AE.ControlTypeProperty,CT.Custom))));
   AE button=null,box=null;var headers=new List<AE>();
   foreach(AE el in controls){
    var c=el.Current;var r=c.BoundingRectangle;
-   if(r.IsEmpty||!c.IsEnabled)continue;
-   if(r.Top<=w.Top+Math.Min(160,w.Height*.27)&&r.Height<=120&&SamePhone(c.Name,phone)&&!InChatList(el))headers.Add(el);
-   if(r.Bottom<w.Bottom-160)continue;
-   if(c.ControlType==CT.Button&&IsSend(c.Name)){
-    if(button!=null)return null;button=el;
+   if(r.IsEmpty||r.Height<2||r.Width<2)continue;
+   if(r.Top<=w.Top+Math.Min(210,w.Height*.30)&&r.Height<=180&&r.Top>=w.Top-5&&HasPhone(el,phone)&&!InChatList(el))headers.Add(el);
+   if(r.Bottom<w.Bottom-Math.Min(270,w.Height*.4)||!c.IsEnabled)continue;
+   if(c.ControlType==CT.Button&&SendButton(el)&&!InChatList(el)){
+    if(button!=null){lastIssue="أكتر من زر إرسال ظاهر";return null;}button=el;
    }
-   if((c.ControlType==CT.Edit||c.ControlType==CT.Document)&&c.HasKeyboardFocus&&Clean(Content(el))==msg){
-    if(box!=null)return null;box=el;
+   if((c.ControlType==CT.Edit||c.ControlType==CT.Document)&&r.Height<w.Height*.55&&!InChatList(el)&&ExactDraft(el,msg)){
+    if(box!=null){lastIssue="أكتر من خانة للرسالة";return null;}box=el;
    }
   }
-  if(button==null||box==null||headers.Count==0||hwnd!=GetForegroundWindow())return null;
-  var b=box.Current.BoundingRectangle;var send=button.Current.BoundingRectangle;
+  if(headers.Count==0){lastIssue="رقم المحادثة مش ظاهر أو مختلف";return null;}
+  if(box==null){lastIssue="نص الرسالة مش مطابق أو مش ظاهر";return null;}
+  if(button==null){lastIssue="زر الإرسال غير ظاهر";return null;}
   bool match=false;
-  foreach(var header in headers){
-   var h=header.Current.BoundingRectangle;
-   if(h.Left+h.Width/2>=b.Left-45&&h.Left+h.Width/2<=b.Right+45&&SamePhone(header.Current.Name,phone))match=true;
-  }
+  foreach(var h in headers)if(Aligned(box.Current.BoundingRectangle,button.Current.BoundingRectangle,h.Current.BoundingRectangle)&&HasPhone(h,phone))match=true;
+  if(!match){lastIssue="تعذّر تأكيد رقم المحادثة";return null;}
   object inv;
-  if(!match||Math.Abs(send.Bottom-b.Bottom)>90||!box.Current.HasKeyboardFocus||Clean(Content(box))!=msg||!IsSend(button.Current.Name)||!button.TryGetCurrentPattern(InvokePattern.Pattern,out inv)||hwnd!=GetForegroundWindow())return null;
+  if(!button.TryGetCurrentPattern(InvokePattern.Pattern,out inv)){lastIssue="واتساب لا يتيح تشغيل زر الإرسال";return null;}
+  if(!IsWindow(hwnd)||!ExactDraft(box,msg)||!SendButton(button)||box.Current.IsOffscreen){lastIssue="المحادثة اتغيّرت";return null;}
   return (InvokePattern)inv;
  }
  bool SendReady(Map job){
+  lastIssue="تعذّر فتح تطبيق واتساب";
   string p=Get(job,"phone"),n=Get(job,"order_no");if(!Valid(p,n)||!active)return false;
   Process.Start(new ProcessStartInfo(Link(p,n)){UseShellExecute=true});
-  DateTime stop=DateTime.UtcNow.AddSeconds(25);
+  DateTime stop=DateTime.UtcNow.AddSeconds(40);
   while(active&&DateTime.UtcNow<stop){
-   Thread.Sleep(850);
+   Thread.Sleep(1000);
    try{
-    if(FindSend(p,TextFor(n))==null)continue;
+    var hwnd=ChatWindow();
+    if(FindSend(hwnd,p,TextFor(n))==null)continue;
+    lastIssue="تعذّر تأكيد حالة الطلب";
     if(!Object.Equals(Call("pickup_verify",job)["ok"],true))return false;
-    var send=FindSend(p,TextFor(n));if(send==null||!active)return false;
+    var send=FindSend(hwnd,p,TextFor(n));if(send==null)continue;
+    if(!active||DateTime.UtcNow>=stop)return false;
+    lastIssue="تعذّر تأكيد ضغطة الإرسال";
     try{send.Invoke();return true;}catch{return false;}
-   }catch(ElementNotAvailableException){continue;}
+   }catch(ElementNotAvailableException){lastIssue="واجهة واتساب اتغيّرت";continue;}
+    catch(InvalidOperationException){lastIssue="واتساب غير جاهز";continue;}
+    catch(COMException){lastIssue="تعذّر قراءة واجهة واتساب";continue;}
   }
   return false;
  }
@@ -158,7 +228,7 @@ class Pickup : Form {
      bool clicked=false;
      ShowState("جارٍ فتح طلب رقم "+Get(job,"order_no"),false);
      try{clicked=SendReady(job);}catch{clicked=false;}
-     ShowState("طلب رقم "+Get(job,"order_no")+(clicked?" · تم الضغط على إرسال":" · راجع يدويًا"),true);
+     ShowState("طلب رقم "+Get(job,"order_no")+(clicked?" · تم الضغط على إرسال":" · "+lastIssue),true);
      job["status"]=clicked?"clicked":"review";Call("pickup_finish",job);
     }else ShowState("متصل  ·  في انتظار اكتمال الطباعة",false);
    }catch(WebException e){
@@ -170,11 +240,17 @@ class Pickup : Form {
  }
  [STAThread] public static int Main(string[] args){
   if(args.Length==1&&args[0]=="--test"){
+   string phone="201000000000";
+   if(!HeaderPhone("رقم الهاتف: +٢٠ ١٠٠ ٠٠٠ ٠٠٠٠، متصل",phone)||HeaderPhone("+20 100 000 0001",phone)||HeaderPhone("01200000000 / 01000000000",phone)||HeaderPhone("مجموعة 01000000000",phone))return 2;
+   if(!IsSend("إرسال الرسالة (Enter)")||!IsSend("Send message")||IsSend("إرسال ملف")||NativeApp("chrome"))return 3;
+   if(Clean("\u200f"+TextFor("12")+"\r\n")!=TextFor("12")||Clean(TextFor("13"))==TextFor("12"))return 4;
+   var box=new System.Windows.Rect(390,600,550,60);var send=new System.Windows.Rect(950,610,50,50);
+   if(!Aligned(box,send,new System.Windows.Rect(370,45,160,40))||Aligned(box,send,new System.Windows.Rect(10,35,110,40)))return 5;
    return Valid("201000000000","122")&&!Valid("2&text=x","1")&&SamePhone("+20 100 000 0000","201000000000")&&!SamePhone("+201000000001","201000000000")&&IsSend("إرسال")&&!IsSend("Forward")&&Link("201000000000","122").Contains("%23122")?0:1;
   }
   ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
   bool first;using(var only=new Mutex(true,"Local\\ElMohandesPickupV1",out first)){
-   if(!first){MessageBox.Show("البرنامج مفتوح بالفعل.");return 0;}
+   if(!first){MessageBox.Show("اقفل النسخة المفتوحة من برنامج الاستلام، وبعدين شغّل النسخة الجديدة.");return 0;}
    Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
    try{Application.Run(new Pickup());}catch{MessageBox.Show("تعذّر تشغيل البرنامج. شغّله من حساب ويندوز الأصلي.");return 1;}
   }
