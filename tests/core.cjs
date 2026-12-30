@@ -8,7 +8,7 @@ function field(){
   const classes=new Set(),attributes=new Map();
   return {innerHTML:'',value:'',checked:false,disabled:false,dataset:{},children:[],
     replaceChildren(){this.innerHTML=''},addEventListener(){},appendChild(c){this.children.push(c)},
-    querySelectorAll(){return []},querySelector(s){return s==='.line-wire'?field():null},checkValidity(){return true},
+    querySelectorAll(){return []},querySelector(s){return ['.line-wire','.line-supplement'].includes(s)?field():null},checkValidity(){return true},
     focus(){},setAttribute(k,v){attributes.set(k,v)},getAttribute(k){return attributes.get(k)},
     classList:{contains:c=>classes.has(c),add:c=>classes.add(c),remove:c=>classes.delete(c),
       toggle(c,on){if(on)classes.add(c);else classes.delete(c)}}
@@ -133,6 +133,13 @@ const values=()=>[...nodes.orderActivitySummary.innerHTML.matchAll(/<b>(.*?)<\/b
 assert.equal(context.calls.find(([n])=>n==='save_library_order_v3')[1].p_items[0].reserve,true);
  run("books=[{id:'future',name:'اسم محجوز',term:2,stock:0,price:0,awaiting_price:true},{id:'free',name:'صنف قديم',term:2,price:0,stock:0}]");
  context.chooseTerm(2);
+ assert.equal(context.schoolPrice('كتاب_١ب_ترم ثاني'),100);
+ assert.equal(context.schoolPrice('علوم 3 ع'),120);
+ assert.equal(context.schoolPrice('رياضة ابتدائي'),100);
+ assert.equal(context.schoolPrice('الصف الأول الإعدادي'),120);
+ assert.equal(context.schoolPrice('رياضة كي جي 2'),null);
+ assert.equal(context.schoolPrice('الفائز 1ث'),null);
+ assert.equal(context.extraCost({wire_binding:true,supplement:true}),35);
  assert.match(nodes.pendingChoice.innerHTML,/اسم محجوز/);
  assert.doesNotMatch(nodes.pendingChoice.innerHTML,/صنف قديم/);
  context.pickReservation('future');
@@ -141,6 +148,10 @@ assert.equal(context.calls.find(([n])=>n==='save_library_order_v3')[1].p_items[0
  context.pickPrintReservation('future');
  assert.equal(nodes.stockLabel.value,'اسم محجوز');
  context.chooseOrderTerm(2);assert.equal(context.bookForLine({book_id:'future',wire_binding:true}).price,0);
+ assert.equal(context.bookForLine({name:'علوم ٣ع',supplement:true,wire_binding:true}).price,155);
+ assert.equal(context.bookForLine({name:'علوم ٤ب',supplement:true}).price,120);
+ assert.equal(context.bookForLine({name:'علوم ٤ب',supplement:false}).price,100);
+ assert.match(run("PrintDesk.name({books:{name:'اختبار'},supplement:true})"),/ملحق/);
  context.clearInventoryForm();
  // Use fake data only. Test identical titles in separate terms and a quoted print line.
  run("books=[{id:'o',name:'عربي',term:1,stock:8,price:20},{id:'n',name:'عربي',term:2,stock:2,price:40}]");

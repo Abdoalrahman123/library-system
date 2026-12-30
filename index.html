@@ -378,6 +378,11 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
 #employeeDeductionsTable td{overflow-wrap:anywhere}
 #termChoices [aria-pressed=false],.order-terms [aria-pressed=false]{background:#edf4ff;color:#11458d}
 @media(max-width:760px){.my-charges{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.my-charges b{font-size:17px}}
+.copy-options{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px}
+.copy-options label{display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-size:13px;white-space:nowrap;padding:5px 7px;border:1px solid #cbd8e8;border-radius:8px;margin:0}
+.copy-options input[type=checkbox]{width:17px;height:17px;min-height:0;margin:0;accent-color:#0d408c}
+.copy-options label:has(:checked){color:#11438b;background:#eef5ff;border-color:#6b9de4}
+.copy-options label:has(:disabled){opacity:.68}
 </style>
 </head>
 <body data-view="home">
@@ -581,9 +586,9 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
 <dialog id="stockDialog" aria-labelledby="stockHeading">
 <div class="job-head"><h2 id="stockHeading">إضافة إلى الترم الثاني</h2><button type="button" class="gray" onclick="document.getElementById('stockDialog').close()" aria-label="إغلاق">✕</button></div>
 <div class="field" id="stockReservedField" hidden><label for="stockReserved">ربط بحجز موجود</label><select id="stockReserved" onchange="pickPrintReservation(this.value)"></select></div>
-<div class="field"><label for="stockLabel">اسم الصنف</label><input id="stockLabel" oninput="document.getElementById('stockReserved').value=''" required></div>
+<div class="field"><label for="stockLabel">اسم الصنف</label><input id="stockLabel" oninput="document.getElementById('stockReserved').value='';previewStockPrice()" required></div>
 <div class="field"><label for="stockCopies">عدد النسخ الجاهزة للمخزن</label><input id="stockCopies" type="number" min="0" step="1" required placeholder="اكتب صفر لتسجيل السعر فقط"></div>
-<p id="stockUnit"></p><p class="muted">اكتب عدد النسخ الإضافية للمخزن فقط. نسخ أوردر العميل مش هتتضاف تلقائيًا.</p>
+<p id="stockUnit"></p><p id="stockRate" class="ok"></p><p class="muted">اكتب عدد النسخ الإضافية للمخزن فقط. نسخ أوردر العميل مش هتتضاف تلقائيًا.</p>
 <button type="button" onclick="submitOnce(this,PrintDesk.storeBook)">حفظ في المخزن</button>
 </dialog>
 <dialog id="shareDialog" aria-labelledby="shareTitle">
@@ -611,7 +616,7 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
 <div class="actions" style="margin-top:10px"><button id="addOrderBook" class="green" onclick="addLine()">+ إضافة كتاب</button></div>
 <div class="summary" style="margin-top:14px"><div class="metric">الإجمالي: <b id="total">0.00</b></div><div class="metric">صافي المدفوع: <b id="paidView">0.00</b></div><div class="metric">عليه: <b id="due">0.00</b></div><div class="metric">له: <b id="credit">0.00</b></div></div>
 <div class="actions" style="margin-top:14px"><button id="saveBtn" onclick="saveOrder()">حفظ الطلب</button><button class="gray" onclick="newOrder()">إلغاء</button></div>
-<p class="muted">اختار الصنف من القائمة. <span class="admin-only">لو لسه منزلش، اكتب اسمه في الترم الثاني واحفظ الطلب لتسجيله كحجز من غير سعر.</span><span class="staff-only">لو مش موجود اطلب من المدير يضيفه.</span></p><p id="estimateNote" class="warn" hidden>الإجمالي مؤقت لحد ما الأصناف المحجوزة تتسعّر. أي دفعة هتتحفظ على الطلب.</p>
+<p class="muted">اختار الصنف من القائمة. <span class="admin-only">لو لسه منزلش، اكتب اسمه في الترم الثاني واحفظ الطلب لتسجيله كحجز.</span><span class="staff-only">لو مش موجود اطلب من المدير يضيفه.</span></p><p id="estimateNote" class="warn" hidden>الإجمالي مؤقت لحد ما الأصناف المحجوزة تتسعّر. أي دفعة هتتحفظ على الطلب.</p>
 </div></section>
 
 <section id="orders" class="page hidden"><div class="card"><h2>الطلبات</h2>
@@ -635,11 +640,11 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
 <label for="pendingChoice" style="font-weight:800">حجوزات في انتظار التسعير</label>
 <select id="pendingChoice" onchange="pickReservation(this.value)" style="margin:8px 0"></select>
 <div id="pendingHelp" aria-live="polite">اختار الاسم، اكتب سعر النسخة وكمية الإضافة، واضغط إضافة مخزون. السعر هيتطبق على كل الحجوزات.</div></div>
-<p class="muted admin-only">الأصناف الجديدة في الترم الثاني. لو الصنف لسه منزلش اكتب اسمه بس واضغط «تسجيل للحجز».</p>
+<p class="muted admin-only">الأصناف الجديدة في الترم الثاني. اكتب المرحلة أو اختصار الصف في الاسم زي ٤ب أو ٢ع لتطبيق السعر تلقائيًا. لو الصنف لسه منزلش اكتب اسمه بس واضغط «تسجيل للحجز».</p>
 <div class="grid">
-<div class="field"><label for="invName">اسم الكتاب</label><input id="invName" autocomplete="off" oninput="inventorySearch(this.value)" onfocus="inventorySearch(this.value)" onkeydown="inventoryKey(event)"><div id="invSuggest" class="suggest hidden"></div></div>
+<div class="field"><label for="invName">اسم الكتاب</label><input id="invName" autocomplete="off" oninput="syncInventoryPrice();inventorySearch(this.value)" onfocus="inventorySearch(this.value)" onkeydown="inventoryKey(event)"><div id="invSuggest" class="suggest hidden"></div></div>
 <div class="field"><label for="invQty">الكمية الحالية</label><input id="invQty" type="number" min="0" step="1"></div>
-<div class="field"><label for="invPrice">سعر القطعة</label><input id="invPrice" type="number" min="0" step="0.01"></div>
+<div class="field"><label for="invPrice">سعر القطعة <small id="fixedRate" class="ok"></small></label><input id="invPrice" type="number" min="0" step="0.01"></div>
 <div class="field"><label for="invAdd">كمية الإضافة</label><input id="invAdd" type="number" min="1" step="1" placeholder="مثال 5"></div>
 </div>
 <div class="actions" style="margin-top:10px"><button class="admin-only" id="reserveOnly" type="button" onclick="submitOnce(this,registerReservation)">تسجيل للحجز</button><button onclick="submitOnce(this,saveBook)">حفظ / تعديل</button><button class="green" onclick="submitOnce(this,addStock)">إضافة مخزون</button><button class="gray" onclick="clearInventoryForm()">تفريغ</button></div>
@@ -978,7 +983,7 @@ const PrintDesk=(()=>{
     s.range?'صفحات '+s.range:'كل الصفحات ('+s.pages+')',money(s.rate)+' ج '+basisName(s.basis)].join(' · ');
  }
  function name(item){
-  return item.print_spec?item.print_spec.label+' — '+describe(item.print_spec):item.books?.name?item.books.name+(item.wire_binding?' + سلك':'')+(item.books.term?' · '+termName(item.books):''):'';
+  return item.print_spec?item.print_spec.label+' — '+describe(item.print_spec):item.books?.name?item.books.name+(item.wire_binding?' + سلك':'')+(item.supplement?' + ملحق':'')+(item.books.term?' · '+termName(item.books):''):'';
  }
  function status(message='',error=false){
   el('jobStatus').textContent=message;
@@ -1145,9 +1150,9 @@ const PrintDesk=(()=>{
    stockSelection={uid,unit:q.unit};
    el('stockLabel').value=row.label.replace(/\.(pdf|png|jpe?g|webp|bmp|gif|jfif)$/i,'');
    el('stockCopies').value='';
-   el('stockUnit').textContent='سعر النسخة الواحدة '+money(q.unit/100)+' جنيه · '+describe(q.spec);
+   el('stockUnit').textContent='سعر الطباعة للنسخة '+money(q.unit/100)+' جنيه · '+describe(q.spec);
    el('stockReservedField').hidden=!fillReservations('stockReserved','اختار الصنف المحجوز أو استخدم اسم الملف');
-   el('stockDialog').showModal();
+   previewStockPrice();el('stockDialog').showModal();
   }catch(e){status(e.message,true)}
  }
  async function storeBook(){
@@ -1158,7 +1163,7 @@ const PrintDesk=(()=>{
   try{
    const row=rows.find(r=>r.uid===stockSelection.uid);
    if(!row||quote(row).unit!==stockSelection.unit)throw Error('السعر اتغير. افتح الإضافة من صف الملف تاني.');
-   const price=stockSelection.unit/100;
+   const price=schoolPrice(name)??stockSelection.unit/100;
    const pool=books.filter(b=>Number(b.term)===2);
    const selected=el('stockReserved').value;
    const found=selected?pool.find(b=>b.id===selected):findBook(name,pool);
@@ -1765,7 +1770,7 @@ async function fetchAll(make){
   return [...seen.values()];
 }
 async function loadBooks(){books=await fetchAll(()=>db.from('books').select('*',{count:'exact'}).order('name').order('id'))}
-async function loadOrders(){orders=await fetchAll(()=>db.from('orders').select('id,order_no,term,customer_name,paid,balance_returned_amount,balance_returned_at,notes,created_at,updated_at,order_items(id,book_id,wire_binding,print_spec,quantity,unit_price,allocated,missing,printed_qty,delivered_qty,created_at,books(id,name,stock,price,term))',{count:'exact'}).order('order_no',{ascending:false}).order('id').order('created_at',{referencedTable:'order_items',ascending:true}))}
+async function loadOrders(){orders=await fetchAll(()=>db.from('orders').select('id,order_no,term,customer_name,paid,balance_returned_amount,balance_returned_at,notes,created_at,updated_at,order_items(id,book_id,wire_binding,supplement,print_spec,quantity,unit_price,allocated,missing,printed_qty,delivered_qty,created_at,books(id,name,stock,price,term))',{count:'exact'}).order('order_no',{ascending:false}).order('id').order('created_at',{referencedTable:'order_items',ascending:true}))}
 async function loadWithdrawals(){withdrawals=await fetchAll(()=>db.from('withdrawals').select('id,amount,purpose,withdrawn_by,created_at',{count:'exact'}).order('created_at',{ascending:false}).order('id'))}
 function paidTotal(){return orders.reduce((s,o)=>s+(Number(o.paid)||0),0)}
 function withdrawnTotal(){return withdrawals.reduce((s,w)=>s+(Number(w.amount)||0),0)}
@@ -2045,17 +2050,39 @@ function bookMatches(q,pool=books){
 function deliveredItem(bookId){
   return editingId && orders.find(o=>o.id===editingId)?.order_items?.find(i=>i.book_id===bookId && Number(i.delivered_qty)>0);
 }
+function schoolLabel(name){return String(name||'').toLowerCase().replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/[^a-z0-9ء-ي]+/g,' ').trim()}
+function isSupplement(name){return /(^| )(ال)?(ملحق|ملاحق)( |$)/.test(schoolLabel(name))}
+function schoolPrice(name,term=2){
+ const n=schoolLabel(name),primary=/(^| )([1-6] *ب|ابتدايي?ة?|الابتدايي?ة?|ابتدائي[ةه]?|الابتدائي[ةه]?)( |$)/.test(n),prep=/(^| )([1-3] *ع|اعدادي[ةه]?|الاعدادي[ةه]?)( |$)/.test(n);
+ if(![2].includes(Number(term))||/(^| )(كي جي|kg|[1-3] *ث|ثانوي)( |$)/.test(n)||primary===prep)return null;
+ if(isSupplement(name))return 20;
+ if(/^(ال)?(مفكر[ةه]|اجابات|اجابه|اجابة|نماذج|مذكر[هة]|مراجعة|مراجعه|تصوير)( |$)/.test(n))return null;
+ return primary?100:120;
+}
+function syncInventoryPrice(){
+ const price=el('invPrice'),fixed=schoolPrice(el('invName').value,activeTerm);
+ if(fixed!=null)price.value=fixed;
+ else if(price.readOnly)price.value='';
+ price.readOnly=fixed!=null;
+ el('fixedRate').textContent=fixed!=null?'سعر ثابت · '+fixed+' ج':'';
+}
+function previewStockPrice(){
+ const fixed=schoolPrice(el('stockLabel').value);
+ el('stockRate').textContent=fixed==null?'':'سعر البيع في المخزن '+fixed+' ج للنسخة';
+}
+function extraCost(l){return (l.wire_binding?15:0)+(l.supplement?20:0)}
 function bookForLine(l){
   const pool=orderBookPool();
   const book=l.book_id?pool.find(b=>b.id===l.book_id):findBook(l.name,pool);
-  if(!book)return book;
-  const priced={...book,price:book.awaiting_price?0:Number(book.price||0)+(l.wire_binding?15:0)};
+  const fixed=schoolPrice(book?.name||l.name,orderTerm);
+  if(!book)return fixed!=null&&orderTerm===2&&isAdmin()&&!l.book_id?{awaiting_price:true,name:l.name,term:2,stock:0,price:fixed+extraCost(l)}:book;
+  const priced={...book,price:book.awaiting_price&&fixed==null?0:Number(fixed??book.price??0)+extraCost(l)};
   if(!editingId)return priced;
   const item=orders.find(o=>o.id===editingId)?.order_items?.find(i=>i.book_id===book.id);
   if(!item)return priced;
   // Existing allocations stay available on edit. Delivered lines keep their invoice price.
   return {...book,stock:Number(book.stock||0)+Number(item.allocated||0),
-    price:Number(item.delivered_qty)>0?(item.unit_price??priced.price):priced.price};
+    price:book.awaiting_price?priced.price:Number(item.delivered_qty)>0?Number(item.unit_price):Number(item.unit_price)-extraCost(item)+extraCost(l)};
 }
 function lineBook(i,v){
   if(!lines[i])return;
@@ -2074,7 +2101,10 @@ function lineBook(i,v){
     const wire=row.querySelector('.line-wire');
     wire.disabled=!!locked;
     if(locked)wire.checked=lines[i].wire_binding=locked.wire_binding;
-    const price=Number(match?.price||0);
+    const supplement=row.querySelector('.line-supplement');
+    supplement.disabled=!!locked||isSupplement(match?.name||v);
+    if(locked||supplement.disabled)supplement.checked=lines[i].supplement=!!locked?.supplement;
+    const price=Number(bookForLine(lines[i])?.price||0);
     const status=lineStatus(lines[i],match);
     row.querySelector('.line-price').textContent=money(price);
     row.querySelector('.line-total').textContent=money(price*qty);
@@ -2094,7 +2124,7 @@ function lineBook(i,v){
   box.classList.remove('hidden');
   matches.forEach(b=>{
     const d=document.createElement('div');
-    d.textContent=b.name+' · '+termName(b)+' — المتاح '+b.stock+(b.awaiting_price?' — حجز في انتظار التسعير':' — السعر '+money(b.price));
+    d.textContent=b.name+' · '+termName(b)+' — المتاح '+b.stock+(b.awaiting_price?' — حجز'+(schoolPrice(b.name,b.term)?' · '+schoolPrice(b.name,b.term)+' ج':' في انتظار التسعير'):' — السعر '+money(b.price));
     d.addEventListener('mousedown',ev=>{
       ev.preventDefault();
       lines[i].book_id=b.id;
@@ -2150,15 +2180,16 @@ async function commitMissingLine(i){
 
 
 function orderBookKey(e,i){if(e.key!=='Enter')return;e.preventDefault();e.stopPropagation();commitMissingLine(i)}
-function lineStatus(l,b){const qty=Number(l.qty)||0;if(b?.awaiting_price||(!b&&l.name&&isAdmin()&&orderTerm===2))return{cls:'warn',text:'حجز · في انتظار التسعير'};if(!b)return{cls:'warn',text:'ناقص / جديد'};const stock=Math.max(0,Number(b.stock)||0);if(stock>=qty)return{cls:'ok',text:'متوفر'};if(stock<=0)return{cls:'warn',text:'ناقص '+qty};return{cls:'warn',text:'متوفر '+stock+' - ناقص '+(qty-stock)}}
+function lineStatus(l,b){const qty=Number(l.qty)||0;if(b?.awaiting_price||(!b&&l.name&&isAdmin()&&orderTerm===2))return{cls:'warn',text:'حجز · في انتظار الوصول'};if(!b)return{cls:'warn',text:'ناقص / جديد'};const stock=Math.max(0,Number(b.stock)||0);if(stock>=qty)return{cls:'ok',text:'متوفر'};if(stock<=0)return{cls:'warn',text:'ناقص '+qty};return{cls:'warn',text:'متوفر '+stock+' - ناقص '+(qty-stock)}}
 function renderLines(){
   const tb=el('lines');
   tb.innerHTML='';
 
   lines.forEach((l,i)=>{
+    const locked=deliveredItem(l.book_id);
+    if(locked){l.wire_binding=locked.wire_binding;l.supplement=!!locked.supplement}
+    else if(isSupplement(l.name))l.supplement=false;
     const b=bookForLine(l);
-    const locked=deliveredItem(b?.id);
-    if(locked)l.wire_binding=locked.wire_binding;
     const qty=Math.max(1,parseInt(l.qty,10)||1);
     l.qty=qty;
     const price=b?Number(b.price)||0:0;
@@ -2166,7 +2197,7 @@ function renderLines(){
     const available=b?Math.min(qty,stock):0;
     const missing=b?Math.max(0,qty-available):qty;
 
-    const status=b?.awaiting_price||(!b&&lines[i].name&&orderTerm===2&&isAdmin())?'<span class="warn">حجز · في انتظار التسعير</span>':!b
+    const status=b?.awaiting_price||(!b&&lines[i].name&&orderTerm===2&&isAdmin())?'<span class="warn">حجز · في انتظار الوصول</span>':!b
       ? '<span class="warn">كتاب جديد — ناقص '+missing+'</span>'
       : missing>0
         ? '<span class="warn">متوفر '+available+' — ناقص '+missing+'</span>'
@@ -2178,13 +2209,14 @@ function renderLines(){
       '<td class="field"><input aria-label="اسم الكتاب" class="line-book-input" '+(!orderTerm?'disabled placeholder="اختار الترم الأول أو الثاني" ':'')+(protectedLine(i)?'readonly ':'')+'data-index="'+i+'" value="'+esc(l.name||'')+'" autocomplete="off"><div id="suggest'+i+'" class="suggest hidden"></div><small class="muted line-term">'+(b?termName(b):'')+'</small></td>'+
       '<td><input aria-label="الكمية" class="line-qty-input" data-index="'+i+'" type="number" min="1" step="1" value="'+qty+'"></td>'+
       '<td><span class="line-price">'+money(price)+'</span>'+
-      '<label style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:13px;white-space:nowrap">'+
-      '<input type="checkbox" class="line-wire" style="width:17px;height:17px;margin:0;min-height:0" '+(l.wire_binding?'checked ':'')+(!orderTerm||locked?'disabled':'')+'> سلك (+١٥ ج)</label></td>'+
+      '<div class="copy-options"><label>'+
+      '<input type="checkbox" class="line-wire" style="width:17px;height:17px;margin:0;min-height:0" '+(l.wire_binding?'checked ':'')+(!orderTerm||locked?'disabled':'')+'> سلك (+١٥ ج)</label>'+
+      '<label><input type="checkbox" class="line-supplement" '+(l.supplement?'checked ':'')+(!orderTerm||locked||isSupplement(l.name)?'disabled':'')+'> ملحق (+٢٠ ج)</label></div></td>'+
       '<td class="line-total">'+money(price*qty)+'</td>'+
       '<td class="line-status">'+status+'</td>'+
       '<td>'+(protectedLine(i)?'—':'<button class="red" type="button" onclick="removeLine('+i+')">'+(isAdmin()?'حذف':'إلغاء السطر')+'</button>')+'</td>';
-    tr.querySelector('.line-wire').addEventListener('change',e=>{
-      l.wire_binding=e.target.checked;
+    for(const [selector,field] of [['.line-wire','wire_binding'],['.line-supplement','supplement']])tr.querySelector(selector).addEventListener('change',e=>{
+      l[field]=e.target.checked;
       const price=bookForLine(l)?.price||0;
       tr.querySelector('.line-price').textContent=money(price);
       tr.querySelector('.line-total').textContent=money(price*l.qty);
@@ -2215,7 +2247,7 @@ function renderLines(){
 
       row.querySelector('.line-price').textContent=money(price);
       row.querySelector('.line-total').textContent=money(price*q);
-      row.querySelector('.line-status').innerHTML=b?.awaiting_price||(!b&&lines[i].name&&orderTerm===2&&isAdmin())?'<span class="warn">حجز · في انتظار التسعير</span>':!b
+      row.querySelector('.line-status').innerHTML=b?.awaiting_price||(!b&&lines[i].name&&orderTerm===2&&isAdmin())?'<span class="warn">حجز · في انتظار الوصول</span>':!b
         ? '<span class="warn">كتاب جديد — ناقص '+missing+'</span>'
         : missing>0
           ? '<span class="warn">متوفر '+available+' — ناقص '+missing+'</span>'
@@ -2240,12 +2272,13 @@ function readVisibleOrderLines(){
   return [...el('lines').querySelectorAll('tr')].map((row,i)=>({
     name:(row.querySelector('.line-book-input')?.value||'').trim(),
     qty:Math.max(1,parseInt(row.querySelector('.line-qty-input')?.value,10)||1),
-    wire_binding:row.querySelector('.line-wire').checked,
+    wire_binding:!!row.querySelector('.line-wire').checked,
+    supplement:!!row.querySelector('.line-supplement').checked,
     book_id:lines[i]?.book_id||null
   })).filter(x=>x.name);
 }
 
-function calcOrder(){const estimate=lines.some(l=>l.name&&(bookForLine(l)?.awaiting_price||(!bookForLine(l)&&isAdmin()&&orderTerm===2)));el('estimateNote').hidden=!estimate;let total=0;lines.forEach(l=>{const b=bookForLine(l);total+=(b?Number(b.price)||0:0)*(Number(l.qty)||0)});const refund=editingId?Number(orders.find(o=>o.id===editingId)?.balance_returned_amount||0):0;const paid=Math.max(0,(Number(el('paid').value)||0)-refund);el('total').textContent=money(total);el('paidView').textContent=money(paid);el('due').textContent=estimate?'—':money(Math.max(0,total-paid));el('credit').textContent=estimate?'—':money(Math.max(0,paid-total))}
+function calcOrder(){const estimate=lines.some(l=>l.name&&schoolPrice(l.name,orderTerm)==null&&(bookForLine(l)?.awaiting_price||(!bookForLine(l)&&isAdmin()&&orderTerm===2)));el('estimateNote').hidden=!estimate;let total=0;lines.forEach(l=>{const b=bookForLine(l);total+=(b?Number(b.price)||0:0)*(Number(l.qty)||0)});const refund=editingId?Number(orders.find(o=>o.id===editingId)?.balance_returned_amount||0):0;const paid=Math.max(0,(Number(el('paid').value)||0)-refund);el('total').textContent=money(total);el('paidView').textContent=money(paid);el('due').textContent=estimate?'—':money(Math.max(0,total-paid));el('credit').textContent=estimate?'—':money(Math.max(0,paid-total))}
 el('paid').addEventListener('input',calcOrder);
 function mergedDraft(){
   const visible=readVisibleOrderLines();
@@ -2258,12 +2291,12 @@ function mergedDraft(){
     const b=l.book_id?pool.find(x=>x.id===l.book_id):findBook(name,pool);
     const key=b?('id:'+b.id):('name:'+(searchNormalize(name)||name.toLowerCase()));
 
-    if(map.has(key)&&map.get(key).wire_binding!==l.wire_binding){
-      alert('اختار نفس حالة السلك لكل نسخ كتاب «'+name+'» في الطلب.');
+    if(map.has(key)&&(map.get(key).wire_binding!==l.wire_binding||map.get(key).supplement!==l.supplement)){
+      alert('اختار نفس حالة السلك والملحق لكل نسخ كتاب «'+name+'» في الطلب.');
       return null;
     }
     if(map.has(key))map.get(key).qty+=qty;
-    else map.set(key,{wire_binding:l.wire_binding,book_id:b?.id||null,name:b?.name||name,qty});
+    else map.set(key,{wire_binding:l.wire_binding,supplement:l.supplement,book_id:b?.id||null,name:b?.name||name,qty});
   }
 
   return [...map.values()];
@@ -2291,7 +2324,7 @@ async function saveOrder(){
       const near=bookMatches(d.name,orderBookPool()).slice(0,3).map(b=>b.name);
       return '«'+d.name+'»'+(near.length?' — أسماء قريبة: '+near.join('، '):'');
     });
-    if(!confirm('تسجيل الأصناف دي كحجز من غير سعر أو مخزون؟\n'+names.join('\n')+'\nلو الاسم موجود اضغط إلغاء واختاره من القائمة.'))return;
+    if(!confirm('تسجيل الأصناف دي كحجز لحين وصولها؟\n'+names.join('\n')+'\nلو الاسم موجود اضغط إلغاء واختاره من القائمة.'))return;
   }
   if(!isAdmin()&&draft.some(d=>books.find(b=>b.id===d.book_id)?.awaiting_price&&!editingId))return alert('تسجيل الحجز للمدير فقط');
 
@@ -2310,7 +2343,7 @@ async function saveOrder(){
       reserve:!item.book_id,
       book_id:item.book_id||null,
       term:orderTerm,
-      wire_binding:item.wire_binding,
+      wire_binding:item.wire_binding,supplement:item.supplement,
       name:String(item.name||'').trim(),
       quantity:Math.max(1,parseInt(item.qty,10)||1)
     }));
@@ -2339,7 +2372,7 @@ async function saveOrder(){
   }finally{el('saveBtn').disabled=false}
 }
 
-function editOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;if(o.order_items?.some(i=>i.print_spec))return PrintDesk.edit(o);editingId=id;orderTerm=Number(o.term||2);updateOrderTermUI();el('orderTitle').textContent='تعديل الطلب #'+o.order_no;el('saveBtn').textContent='حفظ التعديل';el('customer').value=o.customer_name||'';el('paid').value=o.paid||0;el('notes').value=o.notes||'';el('orderNo').value=o.order_no;lines=(o.order_items||[]).map(i=>({originalId:i.book_id,wire_binding:!!i.wire_binding,book_id:i.book_id,name:i.books?.name||'',qty:Math.max(1,parseInt(i.quantity,10)||1)}));if(!lines.length)lines=[{book_id:null,name:'',qty:1}];renderLines();show('newOrder')}
+function editOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;if(o.order_items?.some(i=>i.print_spec))return PrintDesk.edit(o);editingId=id;orderTerm=Number(o.term||2);updateOrderTermUI();el('orderTitle').textContent='تعديل الطلب #'+o.order_no;el('saveBtn').textContent='حفظ التعديل';el('customer').value=o.customer_name||'';el('paid').value=o.paid||0;el('notes').value=o.notes||'';el('orderNo').value=o.order_no;lines=(o.order_items||[]).map(i=>({originalId:i.book_id,supplement:!!i.supplement,wire_binding:!!i.wire_binding,book_id:i.book_id,name:i.books?.name||'',qty:Math.max(1,parseInt(i.quantity,10)||1)}));if(!lines.length)lines=[{book_id:null,name:'',qty:1}];renderLines();show('newOrder')}
 async function addPayment(id){const entry=prompt('قيمة الدفعة الجديدة؟','0');if(entry===null)return;const amount=parseNum(entry);if(!(amount>0)||!Number.isFinite(amount)||Number(amount.toFixed(2))!==amount)return alert('أدخل مبلغًا صحيحًا بحد أقصى رقمين بعد العلامة');try{const {error}=await db.rpc('add_library_payment',{p_order_id:id,p_amount:amount});if(error)throw error;await refreshAll()}catch(e){alert('حصل خطأ: '+e.message)}}
 async function addCompletedPayment(id){
   const order=orders.find(o=>o.id===id);
@@ -2422,7 +2455,7 @@ function renderOrders(){
 
         return '<div class="bookline">'+
           '<div class="bookline-title"><b>'+esc(PrintDesk.name(i))+'</b> × '+qty+
-            (i.books?.awaiting_price?'<span class="warn"> · في انتظار التسعير</span>'+(isAdmin()?'<button type="button" data-id="'+i.book_id+'" onclick="openReservation(this.dataset.id)">تسعير واستلام</button>':''):'')+
+            (i.books?.awaiting_price?'<span class="warn"> · في انتظار الوصول</span>'+(isAdmin()?'<button type="button" data-id="'+i.book_id+'" onclick="openReservation(this.dataset.id)">تسعير واستلام</button>':''):'')+
             (missing>0?' <span class="warn">— ناقص '+missing+'</span>':'')+
           '</div>'+
           '<div class="copy-counts">'+
@@ -2445,7 +2478,7 @@ function renderOrders(){
         '<td>'+esc(o.customer_name)+'</td>'+
         '<td>'+booksHtml+'</td>'+
         '<td>'+money(f.paid)+'</td>'+
-        '<td>'+money(f.orderValue)+(o.order_items?.some(i=>i.books?.awaiting_price)?' <small class="warn">مؤقت</small>':'')+'</td>'+
+        '<td>'+money(f.orderValue)+(o.order_items?.some(i=>i.books?.awaiting_price&&Number(i.unit_price)===0)?' <small class="warn">مؤقت</small>':'')+'</td>'+
         '<td>'+money(f.deliveredValue)+'</td>'+
         '<td>'+due+'</td>'+
         '<td>'+credit+'</td>'+
@@ -2505,10 +2538,10 @@ async function deliverOneCopy(itemId,button){
   }
 }
 
-function inventorySearch(q){const box=el('invSuggest');const matches=bookMatches(q,termBooks());box.innerHTML='';if(!matches.length){box.classList.add('hidden');return}box.classList.remove('hidden');matches.forEach(b=>{const d=document.createElement('div');d.textContent=b.name+' · '+termName(b)+' — المتاح '+b.stock+(b.awaiting_price?' — حجز في انتظار التسعير':' — السعر '+money(b.price));d.addEventListener('mousedown',e=>{e.preventDefault();selectInventoryBook(b.id)});box.appendChild(d)})}
+function inventorySearch(q){const box=el('invSuggest');const matches=bookMatches(q,termBooks());box.innerHTML='';if(!matches.length){box.classList.add('hidden');return}box.classList.remove('hidden');matches.forEach(b=>{const d=document.createElement('div');d.textContent=b.name+' · '+termName(b)+' — المتاح '+b.stock+(b.awaiting_price?' — حجز'+(schoolPrice(b.name,b.term)?' · '+schoolPrice(b.name,b.term)+' ج':' في انتظار التسعير'):' — السعر '+money(b.price));d.addEventListener('mousedown',e=>{e.preventDefault();selectInventoryBook(b.id)});box.appendChild(d)})}
 function inventoryKey(e){if(e.key!=='Enter')return;e.preventDefault();const first=findBook(el('invName').value,termBooks());if(first)selectInventoryBook(first.id)}
-function selectInventoryBook(id){const b=books.find(x=>x.id===id);if(!b)return;selectedBookId=b.id;el('pendingChoice').value=b.awaiting_price?b.id:'';el('invName').value=b.name;el('invQty').value=b.stock;el('invPrice').value=b.awaiting_price?'':b.price;el('invAdd').value='';el('invSuggest').classList.add('hidden')}
-function clearInventoryForm(){selectedBookId=null;el('pendingChoice').value='';el('invName').value='';el('invQty').value='';el('invPrice').value='';el('invAdd').value='';el('invSuggest').classList.add('hidden')}
+function selectInventoryBook(id){const b=books.find(x=>x.id===id);if(!b)return;selectedBookId=b.id;el('pendingChoice').value=b.awaiting_price?b.id:'';el('invName').value=b.name;el('invQty').value=b.stock;el('invPrice').readOnly=false;el('invPrice').value=b.awaiting_price?'':b.price;syncInventoryPrice();el('invAdd').value='';el('invSuggest').classList.add('hidden')}
+function clearInventoryForm(){selectedBookId=null;el('pendingChoice').value='';el('invName').value='';el('invQty').value='';el('invPrice').value='';syncInventoryPrice();el('invAdd').value='';el('invSuggest').classList.add('hidden')}
 async function saveBook(){const name=el('invName').value.trim();const qty=Number(el('invQty').value);const price=Number(el('invPrice').value);if(!name)return alert('اكتب اسم الكتاب');if(!el('invQty').value||!Number.isSafeInteger(qty)||qty<0)return alert('أدخل كمية حالية صحيحة');if(!el('invPrice').value||!el('invPrice').checkValidity()||!Number.isFinite(price)||price<0)return alert('أدخل سعرًا صحيحًا');try{const sel=selectedBookId?books.find(x=>x.id===selectedBookId):null;let bookId;if(sel&&searchNormalize(sel.name)!==searchNormalize(name)){if(!confirm('هتغيّر اسم الكتاب من «'+sel.name+'» إلى «'+name+'».\nموافق؟ (لو عايز تضيف كتاب جديد اضغط إلغاء وبعدين «تفريغ»)'))return;bookId=sel.id}else bookId=sel?sel.id:(findBook(name,termBooks())?.id||null);if(!bookId&&matchingBooks(name,termBooks()).length)return alert('اختار الصنف من الاقتراحات لتجنب التكرار');if(!bookId&&activeTerm===1)return alert('اختار الترم الثاني لإضافة صنف جديد');if(!bookId&&!isAdmin())return alert('إضافة كتاب جديد للمدير فقط. تقدر تعدّل كتاب موجود.');const pending=books.find(b=>b.id===bookId&&b.awaiting_price);
 if(pending){
  if(el('invAdd').value)return alert('استخدم زر إضافة مخزون لتسجيل كمية الإضافة مع السعر.');
@@ -2531,7 +2564,7 @@ function fillReservations(id,label,selected=''){
 }
 function pickPrintReservation(id){
  const b=books.find(b=>b.id===id&&b.awaiting_price);
- el('stockLabel').value=b?b.name:'';
+ el('stockLabel').value=b?b.name:'';previewStockPrice();
 }
 function pickReservation(id){
  if(!id)return clearInventoryForm();
@@ -2543,7 +2576,7 @@ function openReservation(id){
  el('pendingPanel').scrollIntoView?.({block:'center'});
 }
 function reservationMessage(b,price){
- return 'تسعير «'+b.name+'» بـ '+money(price)+' ج للنسخة؟ هيتطبق على كل الحجوزات ('+missingTotal(b.id)+' نسخة)، والسلك +١٥ ج للنسخة لو مطلوب.';
+ return 'تسعير «'+b.name+'» بـ '+money(price)+' ج للنسخة؟ هيتطبق على كل الحجوزات ('+missingTotal(b.id)+' نسخة)، والسلك +١٥ ج والملحق +٢٠ ج لكل نسخة لو مطلوبين.';
 }
 async function registerReservation(){
  if(!isAdmin()||activeTerm!==2)return;
@@ -2554,7 +2587,7 @@ async function registerReservation(){
   if(matches.length===1)selectInventoryBook(matches[0].id);
   return alert('الاسم موجود بالفعل. اختاره من المخزن بدل تسجيله مرتين.');
  }
- if(selectedBookId||el('invQty').value||el('invPrice').value||el('invAdd').value)return alert('للحجز اكتب الاسم فقط بعد تفريغ البيانات.');
+ if(selectedBookId||el('invQty').value||(!el('invPrice').readOnly&&el('invPrice').value)||el('invAdd').value)return alert('للحجز اكتب الاسم فقط بعد تفريغ البيانات.');
  try{
   const {error}=await db.rpc('save_library_book',{p_book_id:null,p_name:name,p_stock:0,p_price:null});
   if(error)throw error;
@@ -2571,7 +2604,7 @@ function renderInventory(){
   btn.textContent=termName({term:n})+' ('+books.filter(b=>Number(b.term||2)===n).length+')';
  }
  el('termCount').textContent=termBooks().reduce((sum,b)=>sum+Number(b.stock),0)+' نسخة متاحة';
- el('inventoryTable').innerHTML='<table><thead><tr><th>الكتاب</th><th>المتاح</th><th>الناقص</th><th>السعر</th><th>إجراءات</th></tr></thead><tbody>'+termBooks().filter(b=>searchNormalize(b.name).includes(searchNormalize(el('stockSearch').value))).map(b=>'<tr class="'+(missingTotal(b.id)>0?'dangerrow':'')+'"><td>'+esc(b.name)+'</td><td>'+b.stock+'</td><td>'+missingTotal(b.id)+'</td><td>'+(b.awaiting_price?'<strong class="warn">في انتظار التسعير</strong>':money(b.price))+'</td><td><button onclick="selectInventoryBook(\''+b.id+'\')">تعديل</button> '+(isAdmin()?'<button class="red" onclick="deleteBook(\''+b.id+'\')">مسح</button>':'')+'</td></tr>').join('')+'</tbody></table>'}
+ el('inventoryTable').innerHTML='<table><thead><tr><th>الكتاب</th><th>المتاح</th><th>الناقص</th><th>السعر</th><th>إجراءات</th></tr></thead><tbody>'+termBooks().filter(b=>searchNormalize(b.name).includes(searchNormalize(el('stockSearch').value))).map(b=>'<tr class="'+(missingTotal(b.id)>0?'dangerrow':'')+'"><td>'+esc(b.name)+'</td><td>'+b.stock+'</td><td>'+missingTotal(b.id)+'</td><td>'+(b.awaiting_price?'<strong class="warn">'+(schoolPrice(b.name,b.term)?schoolPrice(b.name,b.term)+' ج · حجز':'في انتظار التسعير')+'</strong>':money(b.price))+'</td><td><button onclick="selectInventoryBook(\''+b.id+'\')">تعديل</button> '+(isAdmin()?'<button class="red" onclick="deleteBook(\''+b.id+'\')">مسح</button>':'')+'</td></tr>').join('')+'</tbody></table>'}
 async function deleteBook(id){if(!isAdmin())return;const b=books.find(x=>x.id===id);if(!b)return;if(!confirm('مسح الكتاب «'+b.name+'» من المخزن؟'))return;try{const {error}=await db.rpc('delete_library_book',{p_book_id:id});if(error)throw error;clearInventoryForm();await refreshAll();alert('تم مسح الكتاب')}catch(e){alert('تعذر مسح الكتاب: '+e.message)}}
 function renderMissing(){const map={};for(const o of orders)for(const i of o.order_items||[]){if(!(Number(i.missing)>0))continue;if(!map[i.book_id])map[i.book_id]={name:PrintDesk.name(i),total:0,clients:Object.create(null)};map[i.book_id].total+=Number(i.missing);map[i.book_id].clients[o.customer_name]=(map[i.book_id].clients[o.customer_name]||0)+Number(i.missing)}el('missingTable').innerHTML='<table><thead><tr><th>الكتاب</th><th>الناقص</th><th>حسب العميل</th></tr></thead><tbody>'+Object.values(map).map(x=>'<tr class="dangerrow"><td>'+esc(x.name)+'</td><td>'+x.total+'</td><td>'+Object.entries(x.clients).map(([c,q])=>esc(c)+': '+q).join('<br>')+'</td></tr>').join('')+'</tbody></table>'}
 function renderCompleted(){
@@ -2720,8 +2753,8 @@ function printInvoice(orderId){
     return '<tr>'+
       '<td>'+esc(PrintDesk.name(it))+'</td>'+
       '<td>'+qty+'</td>'+
-      '<td>'+(it.books?.awaiting_price?'لم يُسعّر':money(unit))+'</td>'+
-      '<td>'+(it.books?.awaiting_price?'—':money(qty*unit))+'</td>'+
+      '<td>'+(it.books?.awaiting_price&&unit===0?'لم يُسعّر':money(unit))+'</td>'+
+      '<td>'+(it.books?.awaiting_price&&unit===0?'—':money(qty*unit))+'</td>'+
       '<td>'+delivered+' / '+qty+'</td>'+
     '</tr>';
   }).join('');
@@ -2755,7 +2788,7 @@ function printInvoice(orderId){
     '</div>'+
     '<table><thead><tr><th>البند</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th><th>المسلّم</th></tr></thead>'+
     '<tbody>'+rows+'</tbody></table>'+
-    (o.order_items?.some(i=>i.books?.awaiting_price)?'<b>إجمالي مؤقت لا يشمل الحجوزات غير المسعّرة</b>':'')+'<div class="totals">'+
+    (o.order_items?.some(i=>i.books?.awaiting_price&&Number(i.unit_price)===0)?'<b>إجمالي مؤقت لا يشمل الحجوزات غير المسعّرة</b>':'')+'<div class="totals">'+
       '<div><span>المدفوع</span><b>'+money(f.paid)+'</b></div>'+
       (f.refunded>0?'<div><span>المبلغ المرتجع للعميل</span><b>'+money(f.refunded)+'</b></div>':'')+
       '<div><span>قيمة الطلب</span><b>'+money(f.orderValue)+'</b></div>'+
