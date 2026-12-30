@@ -593,10 +593,10 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
 </dialog>
 <dialog id="shareDialog" aria-labelledby="shareTitle">
  <div class="job-head"><h2 id="shareTitle">فاتورة العميل</h2><button class="gray" onclick="document.getElementById('shareDialog').close()" aria-label="إغلاق">✕</button></div>
- <textarea id="shareText" readonly aria-label="نص الفاتورة"></textarea>
+ <textarea id="shareText" readonly aria-label="نص الرسالة"></textarea>
  <div class="field"><label for="sharePhone">رقم واتساب أو سيبه فاضي لاختيار المحادثة</label><input id="sharePhone" type="tel" dir="ltr" placeholder="01xxxxxxxxx"></div>
  <p role="status" id="shareStatus" class="muted"></p>
- <div class="actions"><button onclick="PrintDesk.copy()">نسخ الفاتورة</button><button class="green" onclick="PrintDesk.whatsapp()">فتح واتساب</button></div>
+ <div class="actions"><button onclick="PrintDesk.copy()">نسخ النص</button><button class="green" onclick="PrintDesk.whatsapp()">فتح واتساب</button></div>
 </dialog>
 <section id="newOrder" class="page hidden">
 <div class="card"><h2 id="orderTitle">طلب جديد</h2>
@@ -609,7 +609,7 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
 <div class="grid">
 <div class="field"><label for="customer">اسم العميل</label><input id="customer"></div>
 <div class="field"><label for="paid">المدفوع</label><input id="paid" type="number" min="0" step="0.01" value="0"></div>
-<div class="field"><label for="notes">ملاحظات</label><input id="notes"></div>
+<div class="field"><label for="orderPhone" id="orderPhoneLabel">رقم الموبايل</label><input type="tel" id="orderPhone" dir="ltr" inputmode="tel" autocomplete="off" maxlength="26" placeholder="01xxxxxxxxx" aria-describedby="orderPhoneHelp"><small class="muted" id="orderPhoneHelp">رقم واتساب العميل لإبلاغه عند اكتمال الطباعة</small></div>
 <div class="field"><label for="orderNo">رقم الطلب</label><input id="orderNo" readonly value="سيتم توليده تلقائيًا"></div>
 </div>
 <table><thead><tr><th>الكتاب</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th><th>الحالة</th><th></th></tr></thead><tbody id="lines"></tbody></table>
@@ -627,7 +627,7 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
 </div>
 
 <p class="muted">ترتيب الحساب: <b>المدفوع → قيمة الطلب → قيمة المُسلَّم → عليه الآن → له الآن</b>. عليه الآن يظهر بالأحمر لو العميل عليه مبلغ، وله الآن بالأخضر لو له رصيد. قيمة المُسلَّم تُحسب فقط من الكميات التي تم تسليمها.</p>
-<input type="search" aria-label="بحث في الطلبات" id="orderSearch" placeholder="ابحث برقم الطلب أو اسم العميل" oninput="renderOrders()">
+<input type="search" aria-label="بحث في الطلبات" id="orderSearch" placeholder="ابحث برقم الطلب أو اسم العميل أو الموبايل" oninput="renderOrders()">
 <div id="ordersTable"></div></div></section>
 
 <section id="inventory" class="page hidden"><div class="card"><h2>المخزن</h2>
@@ -1265,6 +1265,7 @@ const PrintDesk=(()=>{
   editing={id:o.id,order_no:o.order_no,paid:Number(o.paid),balance_returned_amount:Number(o.balance_returned_amount||0),updated_at:o.updated_at};
   el('jobCustomer').value=o.customer_name;
   el('jobNotes').value=o.notes||'';
+  el('jobPhone').value=displayMobile(o.customer_phone);
   el('jobPaid').value=money(o.paid);
   rows=o.order_items.slice().sort((a,b)=>a.print_spec.position-b.print_spec.position).map((i,index)=>({
    ...i.print_spec,uid:++sequence,id:i.id,files:files[index],copies:i.quantity,custom:true,
@@ -1276,7 +1277,7 @@ const PrintDesk=(()=>{
   if(busy)return alert('استنى لحد ما العملية الحالية تخلص');
   if(rows.length&&!confirm('فتح الطلب هيستبدل المسودة الحالية. متأكد؟'))return;
   const originalFiles=editing?.id===o.id?rows:new Array();
-  const phone=editing?.id===o.id?el('jobPhone').value:'';
+  const phone=editing?.id===o.id?el('jobPhone').value:displayMobile(o.customer_phone);
   reset();show('printDesk');
   restore(o);
   for(const r of rows)r.files=originalFiles.find(x=>x.id===r.id&&x.label===r.label&&x.pages===r.pages)?.files;
@@ -1288,11 +1289,14 @@ const PrintDesk=(()=>{
   if(!customer){el('jobCustomer').focus();return status('اكتب اسم العميل قبل الحفظ',true)}
   const summary=update();
   if(!summary.valid)return status('راجع بيانات الأوردر',true);
+  let phone;
+  try{phone=orderMobile(value('jobPhone'))}
+  catch(e){el('jobPhone').focus();return status(e.message,true)}
   const current=session,lines=linesForSave();
   setBusy(true);status('جاري حفظ الأوردر…');
   try{
    const {data,error}=await db.rpc('save_print_order',{p_order_id:editing?.id||null,p_customer_name:customer,
-    p_paid:summary.paid/100,p_notes:value('jobNotes'),p_items:lines,p_expected_total:summary.total/100,p_version:editing?.updated_at||null});
+    p_paid:summary.paid/100,p_phone:phone,p_notes:value('jobNotes'),p_items:lines,p_expected_total:summary.total/100,p_version:editing?.updated_at||null});
    if(current!==session)return;
    if(error)throw error;
    editing={id:data.id,order_no:data.order_no,paid:summary.paid/100,balance_returned_amount:editing?.balance_returned_amount||0,updated_at:data.updated_at};
@@ -1342,7 +1346,7 @@ const PrintDesk=(()=>{
   }
   el('shareTitle').textContent=draft?'عرض سعر قبل الحفظ':'فاتورة الطلب #'+order.order_no;
   el('shareText').value=invoice(order,draft);
-  el('sharePhone').value=(!id||id===editing?.id)?value('jobPhone'):'';
+  el('sharePhone').value=id?displayMobile(order.customer_phone):value('jobPhone');
   el('shareStatus').textContent='راجع الفاتورة واضغط إرسال بنفسك داخل واتساب.';
   el('shareDialog').showModal();
  }
@@ -1354,7 +1358,7 @@ const PrintDesk=(()=>{
   let done=false;
   try{await navigator.clipboard.writeText(box.value);done=true}
   catch{box.focus();box.select();try{done=document.execCommand('copy')}catch{}}
-  el('shareStatus').textContent=done?'اتنسخت الفاتورة بالكامل.':'حددنا النص. اضغط نسخ من جهازك.';
+  el('shareStatus').textContent=done?'تم نسخ النص.':'حددنا النص. اضغط نسخ من جهازك.';
   return done;
  }
  function phoneNumber(input){
@@ -1447,7 +1451,7 @@ const PrintDesk=(()=>{
   finally{if(pdf)await pdf.destroy()}
  }
  return {load,add,prepareBook,storeBook,attach,change,remove,update,save,edit,clear,signOut,share,shareButtons,copy,whatsapp,saveRate,pickRate,name,printFile,
-  quote,selection,groupFiles,countPages,invoice,phoneNumber};
+  quote,selection,groupFiles,countPages,invoice,phoneNumber,digits};
 })();
 
 async function submitOnce(button,action){
@@ -1770,7 +1774,7 @@ async function fetchAll(make){
   return [...seen.values()];
 }
 async function loadBooks(){books=await fetchAll(()=>db.from('books').select('*',{count:'exact'}).order('name').order('id'))}
-async function loadOrders(){orders=await fetchAll(()=>db.from('orders').select('id,order_no,term,customer_name,paid,balance_returned_amount,balance_returned_at,notes,created_at,updated_at,order_items(id,book_id,wire_binding,supplement,print_spec,quantity,unit_price,allocated,missing,printed_qty,delivered_qty,created_at,books(id,name,stock,price,term))',{count:'exact'}).order('order_no',{ascending:false}).order('id').order('created_at',{referencedTable:'order_items',ascending:true}))}
+async function loadOrders(){orders=await fetchAll(()=>db.from('orders').select('id,order_no,term,customer_name,customer_phone,ready_at,paid,balance_returned_amount,balance_returned_at,notes,created_at,updated_at,order_items(id,book_id,wire_binding,supplement,print_spec,quantity,unit_price,allocated,missing,printed_qty,delivered_qty,created_at,books(id,name,stock,price,term))',{count:'exact'}).order('order_no',{ascending:false}).order('id').order('created_at',{referencedTable:'order_items',ascending:true}))}
 async function loadWithdrawals(){withdrawals=await fetchAll(()=>db.from('withdrawals').select('id,amount,purpose,withdrawn_by,created_at',{count:'exact'}).order('created_at',{ascending:false}).order('id'))}
 function paidTotal(){return orders.reduce((s,o)=>s+(Number(o.paid)||0),0)}
 function withdrawnTotal(){return withdrawals.reduce((s,w)=>s+(Number(w.amount)||0),0)}
@@ -1883,7 +1887,7 @@ db.auth.onAuthStateChange((evt)=>{
     manualRows=[];resetCharge();clearInventoryForm();activeTerm=2;orderSection=0;
     authRevision++;
     lastRevision=null;
-    PrintDesk.signOut();
+    PrintDesk.signOut();el('orderPhone').value='';
     books=[];orders=[];withdrawals=[];userRole=null;applyRole();
     activityRequest++;attendanceRequest++;activityMonth='';activityPeople=[];managerPermissionContext='';
     for(const id of ['activityOwner','orderActivityTable','orderActivitySummary','attendanceSummary','attendanceTable','attendanceEmployee','deductionEmployee','employeeDeductionsTable','employeeAttendanceActions','permissionIntervalSelect'])el(id).replaceChildren();
@@ -1903,7 +1907,7 @@ async function checkForUpdates(){
    if(await refreshAll())lastRevision=data;
  }else setConnection(true,'متصل بالسحابة');
 }
-function newOrder(){editingId=null;orderTerm=0;updateOrderTermUI();el('orderTitle').textContent='طلب جديد';el('saveBtn').textContent='حفظ الطلب';el('customer').value='';el('paid').value='0';el('notes').value='';el('orderNo').value='سيتم توليده تلقائيًا';lines=[{book_id:null,name:'',qty:1}];renderLines();show('newOrder')}
+function newOrder(){editingId=null;orderTerm=0;updateOrderTermUI();el('orderTitle').textContent='طلب جديد';el('saveBtn').textContent='حفظ الطلب';el('customer').value='';el('paid').value='0';el('orderPhone').value='';el('orderNo').value='سيتم توليده تلقائيًا';lines=[{book_id:null,name:'',qty:1}];renderLines();show('newOrder')}
 function addLine(){lines.push({book_id:null,name:'',qty:1});renderLines()}
 function removeLine(i){if(protectedLine(i))return;lines.splice(i,1);if(!lines.length)lines.push({book_id:null,name:'',qty:1});renderLines()}
 function searchNormalize(value){
@@ -1999,6 +2003,9 @@ function orderBookPool(){
 }
 function updateOrderTermUI(){
  const label=termName({term:orderTerm});
+ const needed=orderTerm===2&&(!editingId||!!orders.find(o=>o.id===editingId)?.customer_phone);
+ el('orderPhone').required=needed;
+ el('orderPhoneLabel').textContent='رقم الموبايل'+(needed?' * (مطلوب)':orderTerm?' (اختياري)':'');
  el('orderTermChoices').classList.toggle('hidden',!!editingId);
  for(const t of [1,2])el('orderTerm'+t).setAttribute('aria-pressed',String(t===orderTerm));
  el('orderTermHint').textContent=editingId?'تعديل طلب من '+label+' · الترم ثابت':orderTerm?
@@ -2007,7 +2014,7 @@ function updateOrderTermUI(){
 }
 function chooseOrderTerm(t){
  if(editingId||suppressRefresh||![1,2].includes(t)||orderTerm===t)return;
- if(lines.some(l=>l.book_id||l.name.trim())&&!confirm('تغيير الترم هيمسح الكتب من المسودة بس. بيانات العميل والمدفوع والملاحظات هتفضل موجودة. تكمّل؟'))return;
+ if(lines.some(l=>l.book_id||l.name.trim())&&!confirm('تغيير الترم هيمسح الكتب من المسودة بس. بيانات العميل ورقم الموبايل والمدفوع هتفضل موجودة. تكمّل؟'))return;
  orderTerm=t;
  lines=[{book_id:null,name:'',qty:1}];
  updateOrderTermUI();
@@ -2309,6 +2316,9 @@ async function saveOrder(){
   if(!el('paid').checkValidity())return alert('راجع قيمة المدفوع. استخدم رقم موجب أو صفر وبحد أقصى رقمين بعد العلامة.');
   if([...el('lines').querySelectorAll('.line-qty-input')].some(input=>!input.value||!input.checkValidity()))return alert('الكمية لازم تكون عدد صحيح أكبر من صفر');
   const customer=el('customer').value.trim();
+  let phone;
+  try{phone=orderMobile(el('orderPhone').value,el('orderPhone').required)}
+  catch(e){el('orderPhone').focus();return alert(e.message)}
   const draft=mergedDraft();
   if(!draft)return;
 
@@ -2352,7 +2362,7 @@ async function saveOrder(){
       p_order_id:editingId,
       p_customer_name:customer,
       p_paid:Number(el('paid').value)||0,
-      p_notes:el('notes').value,
+      p_phone:phone,
       p_items:payload
     });
 
@@ -2372,7 +2382,7 @@ async function saveOrder(){
   }finally{el('saveBtn').disabled=false}
 }
 
-function editOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;if(o.order_items?.some(i=>i.print_spec))return PrintDesk.edit(o);editingId=id;orderTerm=Number(o.term||2);updateOrderTermUI();el('orderTitle').textContent='تعديل الطلب #'+o.order_no;el('saveBtn').textContent='حفظ التعديل';el('customer').value=o.customer_name||'';el('paid').value=o.paid||0;el('notes').value=o.notes||'';el('orderNo').value=o.order_no;lines=(o.order_items||[]).map(i=>({originalId:i.book_id,supplement:!!i.supplement,wire_binding:!!i.wire_binding,book_id:i.book_id,name:i.books?.name||'',qty:Math.max(1,parseInt(i.quantity,10)||1)}));if(!lines.length)lines=[{book_id:null,name:'',qty:1}];renderLines();show('newOrder')}
+function editOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;if(o.order_items?.some(i=>i.print_spec))return PrintDesk.edit(o);editingId=id;orderTerm=Number(o.term||2);updateOrderTermUI();el('orderTitle').textContent='تعديل الطلب #'+o.order_no;el('saveBtn').textContent='حفظ التعديل';el('customer').value=o.customer_name||'';el('paid').value=o.paid||0;el('orderPhone').value=displayMobile(o.customer_phone);el('orderNo').value=o.order_no;lines=(o.order_items||[]).map(i=>({originalId:i.book_id,supplement:!!i.supplement,wire_binding:!!i.wire_binding,book_id:i.book_id,name:i.books?.name||'',qty:Math.max(1,parseInt(i.quantity,10)||1)}));if(!lines.length)lines=[{book_id:null,name:'',qty:1}];renderLines();show('newOrder')}
 async function addPayment(id){const entry=prompt('قيمة الدفعة الجديدة؟','0');if(entry===null)return;const amount=parseNum(entry);if(!(amount>0)||!Number.isFinite(amount)||Number(amount.toFixed(2))!==amount)return alert('أدخل مبلغًا صحيحًا بحد أقصى رقمين بعد العلامة');try{const {error}=await db.rpc('add_library_payment',{p_order_id:id,p_amount:amount});if(error)throw error;await refreshAll()}catch(e){alert('حصل خطأ: '+e.message)}}
 async function addCompletedPayment(id){
   const order=orders.find(o=>o.id===id);
@@ -2421,7 +2431,46 @@ function bookIcon(type){
   return '<svg class="book-icon" viewBox="0 0 24 24" aria-hidden="true">'+(paths[type]||paths.pending)+'</svg>';
 }
 
+function orderMobile(input,required=false){
+  const raw=PrintDesk.digits(input).trim().replace(/[\s()\-]/g,'');
+  if(!raw&&required)throw Error('رقم الموبايل مطلوب لطلبات الترم الثاني');
+  if(raw&&!/^(?:(?:\+|00)?20|0)1[0125]\d{8}$/.test(raw)&&! /^(?:\+|00)[1-9]\d{7,14}$/.test(raw))
+    throw Error('اكتب رقم موبايل مصري من ١١ رقم أو رقم دولي يبدأ بـ + أو 00');
+  return PrintDesk.phoneNumber(raw)||null;
+}
+function displayMobile(number){
+  if(!number)return '';
+  return number.startsWith('20')?number.slice(1):'+'+number;
+}
+function readyText(no){
+  return 'أهلاً بحضرتك 🌷 طلبك رقم #'+no+' اتطبع بالكامل وجاهز للاستلام من مطبعة المهندس. شكرًا لتعاملك معانا.';
+}
+function readyLink(phone,no){
+  return 'https://wa.me/'+phone+'?text='+encodeURIComponent(readyText(no));
+}
+function customerCell(o){
+  const name=esc(o.customer_name||'');
+  if(!o.customer_phone)return name;
+  const items=o.order_items||[];
+  const ready=items.length&&items.every(i=>Number(i.printed_qty)>=Number(i.quantity))&&items.some(i=>Number(i.delivered_qty||0)<Number(i.quantity));
+  return name+'<br><bdi dir="ltr">'+esc(displayMobile(o.customer_phone))+'</bdi>'+
+    (ready?'<br><a target="_blank" rel="noopener noreferrer" class="share-btn" href="'+esc(readyLink(o.customer_phone,o.order_no))+'">واتساب الجاهزية</a>':'');
+}
+function handleReady(info){
+  if(!info)return;
+  if(info.mode==='accepted')return alert('اكتملت الطباعة. واتساب استلم طلب إرسال إشعار للعميل للطلب #'+info.order_no);
+  const uncertain=info.mode==='unknown';
+  el('shareTitle').textContent='طلب #'+info.order_no+' جاهز للاستلام';
+  el('shareText').value=readyText(info.order_no);
+  el('sharePhone').value=displayMobile(info.phone);
+  el('shareStatus').textContent=uncertain?'تعذّر تأكيد الإرسال. راجع المحادثة قبل ما تبعت تاني.':
+    (info.mode==='failed'?'تعذّر الإرسال التلقائي. ':'')+'اضغط إرسال في واتساب. لو المحادثة ما فتحتش، اضغط فتح واتساب هنا.';
+  if(!el('shareDialog').open)el('shareDialog').showModal();
+  if(!uncertain)try{window.open(readyLink(info.phone,info.order_no),'_blank','noopener,noreferrer')}catch{}
+}
 function orderMatches(o,q){
+  const digits=PrintDesk.digits(q).replace(/[\s()\-]/g,'').replace(/^(?:\+|00)/,'');
+  if(o.customer_phone&&digits&&(o.customer_phone.includes(digits)||displayMobile(o.customer_phone).includes(digits)))return true;
   if(/^#\d+$/.test(q))return String(o.order_no)===q.slice(1);
   return String(o.order_no).includes(q)||(o.customer_name||'').toLowerCase().includes(q);
 }
@@ -2475,7 +2524,7 @@ function renderOrders(){
 
       return '<tr>'+
         '<td>'+o.order_no+'</td>'+
-        '<td>'+esc(o.customer_name)+'</td>'+
+        '<td>'+customerCell(o)+'</td>'+
         '<td>'+booksHtml+'</td>'+
         '<td>'+money(f.paid)+'</td>'+
         '<td>'+money(f.orderValue)+(o.order_items?.some(i=>i.books?.awaiting_price&&Number(i.unit_price)===0)?' <small class="warn">مؤقت</small>':'')+'</td>'+
@@ -2503,8 +2552,11 @@ async function markItemPrinted(itemId){
   const bookName=PrintDesk.name(item);
   const hadShortage=Number(item.missing)>0;
   try{
-    const {error}=await db.rpc('mark_library_copy_printed',{p_order_item_id:itemId});
+    const revision=authRevision;
+    const {data,error}=await db.rpc('mark_library_copy_printed',{p_order_item_id:itemId});
     if(error)throw error;
+    if(revision!==authRevision)return;
+    if(data?.ready)try{handleReady(data.ready)}catch{alert('تمت الطباعة. استخدم واتساب الجاهزية من الطلب.')}
     await refreshAll();
     const book=books.find(b=>b.id===bookId)||findBook(bookName);
     if(!item.print_spec&&hadShortage&&book&&Number(book.price||0)<=0){
@@ -2614,7 +2666,7 @@ function renderCompleted(){
   let search=el('completedSearch');
   if(!search){
     box.innerHTML=
-      '<input type="search" aria-label="بحث في الطلبات المسلّمة" id="completedSearch" placeholder="ابحث برقم الطلب أو اسم العميل">'+
+      '<input type="search" aria-label="بحث في الطلبات المسلّمة" id="completedSearch" placeholder="ابحث برقم الطلب أو اسم العميل أو الموبايل">'+
       '<div id="completedResults"></div>';
     search=el('completedSearch');
     search.addEventListener('input',renderCompletedResults);
@@ -2670,7 +2722,7 @@ function renderCompletedResults(){
 
       return '<tr>'+
         '<td>'+o.order_no+'</td>'+
-        '<td>'+esc(o.customer_name||'')+'</td>'+
+        '<td>'+customerCell(o)+'</td>'+
         '<td>'+booksHtml+'</td>'+
         '<td>'+money(f.orderValue)+'</td>'+
         '<td><b>'+money(f.paid)+'</b></td>'+
