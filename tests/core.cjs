@@ -8,7 +8,7 @@ function field(){
   const classes=new Set(),attributes=new Map();
   return {innerHTML:'',value:'',checked:false,disabled:false,dataset:{},children:[],
     replaceChildren(){this.innerHTML=''},addEventListener(){},appendChild(c){this.children.push(c)},
-    querySelectorAll(){return []},querySelector(){return null},checkValidity(){return true},
+    querySelectorAll(){return []},querySelector(s){return s==='.line-wire'?field():null},checkValidity(){return true},
     focus(){},setAttribute(k,v){attributes.set(k,v)},getAttribute(k){return attributes.get(k)},
     classList:{contains:c=>classes.has(c),add:c=>classes.add(c),remove:c=>classes.delete(c),
       toggle(c,on){if(on)classes.add(c);else classes.delete(c)}}
@@ -49,11 +49,11 @@ function fakeClient(){
       return {data:[]};
     }
   };
-  window.supabase={createClient:()=>client};
+  window.mockClient=client;
 }
 const run=s=>vm.runInContext(s,context);
 run('('+fakeClient.toString()+')()');
-scripts.forEach(run);
+scripts.forEach(s=>run(s.replace("const db=createShopClient();","const db=window.mockClient;")));
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 const values=()=>[...nodes.orderActivitySummary.innerHTML.matchAll(/<b>(.*?)<\/b>/g)].map(m=>m[1]);
 (async()=>{
@@ -227,25 +227,30 @@ const values=()=>[...nodes.orderActivitySummary.innerHTML.matchAll(/<b>(.*?)<\/b
  }
  const auth=run('db.auth');
  const session={access_token:'test',refresh_token:'test-refresh',user:{id:'example'}};
- let count=0,restored=0,saved=null;
+ let count=0,saved=session;
+ const real=run('createShopClient()');
+ context.fetch=async(url,opts)=>{
+   const {op,a,sid}=JSON.parse(opts.body);
+   if(op==='login')return {ok:true,json:async()=>({data:a.replacement?{id:'example',token:'test'}:{activate:true}})};
+   assert.equal(sid,'test');
+   return {ok:true,json:async()=>({data:op==='books'?[{id:1}]:'staff'})}
+ };
+ assert.equal((await real.auth.signInWithPassword({})).error.code,'activation');
+ assert.equal((await real.auth.signInWithPassword({replacement:'fake-example'})).data.session.user.id,'example');
+ assert.equal((await real.rpc('app_role')).data,'staff');
+ assert.equal((await real.from('books').select().order().range()).count,1);
  auth.signInWithPassword=async()=>{count++;return {data:{session}}};
  auth.getSession=async()=>({data:{session:saved}});
- auth.setSession=async pair=>{
-   assert.equal(pair.access_token,session.access_token);
-   assert.equal(pair.refresh_token,session.refresh_token);
-   restored++;
-   saved=session;
-   return {data:{session}};
- };
+
  let baseline=roleCalls();
  await Promise.all([login(),login()]);
- assert.equal(count,1);assert.equal(restored,1);
+ assert.equal(count,1);
  assert.equal(roleCalls(),baseline+1);assert(!locked());
  assert.equal(document.body.dataset.role,'staff');
  await context.logout();
  saved=session;
  await login();
- assert.equal(restored,1);assert(!locked());
+ assert(!locked());
  await context.logout();
  baseline=roleCalls();
  auth.signInWithPassword=async()=>({error:{code:'invalid_credentials'}});
@@ -258,7 +263,6 @@ const values=()=>[...nodes.orderActivitySummary.innerHTML.matchAll(/<b>(.*?)<\/b
  saved={...session,user:{id:'another'}};
  await login();assert(locked());
  saved=null;
- auth.setSession=async()=>({error:{message:'Auth session missing!'}});
  await login();
  assert(locked());assert.match(nodes.loginError.textContent,/جلسة/);
  assert.equal(roleCalls(),baseline);

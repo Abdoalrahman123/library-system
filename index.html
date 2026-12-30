@@ -404,6 +404,8 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
      </button>
     </div>
    </div>
+   <div id="activationPanel" hidden><label for="newPassword">كلمة مرور جديدة للحساب</label><input id="newPassword" type="password" autocomplete="new-password" minlength="10" maxlength="72"><label for="confirmNew">تأكيد كلمة المرور الجديدة</label><input id="confirmNew" type="password" autocomplete="new-password" maxlength="72"></div>
+   <p style="font-size:14px;margin-top:12px">أول دخول بعد نقل النظام؟ استخدم كود التفعيل مكان كلمة المرور.</p>
    <p id="loginError" class="warn" role="alert"></p>
    <button id="loginBtn" type="submit"><span>تسجيل الدخول</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg></button>
    <button type="button" data-install onclick="installApp()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>تثبيت البرنامج</button>
@@ -722,15 +724,15 @@ if(window.navigator?.serviceWorker){
  window.navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});
 }
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js">
 
 
-</script>
+
+
 <script>
-const SUPABASE_URL='https://inhhbjzfuxhcuctsfcpp.supabase.co';
-const SUPABASE_KEY='sb_publishable_RPXdIaSFg6aq3rtUc_vxGA_b31xrp0X';
-// Keep Supabase's normal project-scoped key. A browser that refuses writes
-// can still use the current window, without retaining a second copy on disk.
+
+
+
+
 function sessionStorageAdapter(){
   let temporary=false;
   const memory=new Map();
@@ -759,12 +761,54 @@ function sessionStorageAdapter(){
   };
 }
 const loginStorage=sessionStorageAdapter();
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
-  auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storage:loginStorage}
-});
+function createShopClient(){
+ const key='library.shop.session.v1';
+ window.addEventListener?.('storage',event=>{if(event.key===key||event.key===null)window.location.reload()});
+ let notify=()=>{},current;
+ try{current=JSON.parse(loginStorage.getItem(key))}catch{}
+ function forget(){current=null;loginStorage.removeItem(key);notify('SIGNED_OUT')}
+ async function call(op,a={}){
+   const session=current;
+   try{
+    const res=await fetch('https://br-snowy-art-bgywbvca-shop.compute.c-9.eu-central-1.aws.neon.tech/',{method:'POST',redirect:'error',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,a,sid:op==='login'?'':session?.access_token||''})});
+    const v=await res.json();
+    if(op!=='login'&&current!==session)return {error:{message:'الجلسة اتغيرت'}};
+    if(res.status===401&&session)forget();
+    if(!res.ok)return {error:{message:v.error||'غير مصرح بالعملية',status:res.status,code:res.status===403&&op==='login'?'invalid_credentials':v.code}};
+    return {data:v.data};
+   }catch{return {error:{message:'تعذر الاتصال بالخدمة'}}}
+ }
+ return {
+  rpc:call,
+  from(name){return {
+    select(){return name==='print_rates'?call(name):this},
+    order(){return this},
+    async range(){const r=await call(name);return {...r,count:r.data?.length}},
+    upsert(entry){return call('rate',entry)},
+    insert(entry){return {select:()=>({single:()=>call('new_book',entry)})}}
+  }},
+  auth:{
+   onAuthStateChange(f){notify=f},
+   async getSession(){return {data:{session:current}}},
+   async signInWithPassword(fields){
+     const {data,error}=await call('login',fields);
+     if(error)return {error};
+     if(data?.activate)return {error:{code:'activation'}};
+     if(!data?.token||!data.id)return {error:{status:401}};
+     current={access_token:data.token,user:{id:data.id}};
+     loginStorage.setItem(key,JSON.stringify(current));
+     return {data:{session:current}};
+   },
+   async signOut(){try{await call('logout')}finally{if(current)forget();window.location.reload()}}
+  }
+ }
+}
+const db=createShopClient();
+
+
 let authRevision=0;
 let initialLogin;
-let books=[],orders=[],withdrawals=[],lines=[],editingId=null,suppressRefresh=false,realtimeChannel=null,refreshTimer=null,selectedBookId=null,userRole=null;
+let books=[],orders=[],withdrawals=[],lines=[],editingId=null,suppressRefresh=false,refreshTimer=null,selectedBookId=null,userRole=null;
 const el=id=>document.getElementById(id); const money=n=>(Number(n)||0).toFixed(2);
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 function togglePassword(){
@@ -1731,7 +1775,7 @@ async function refreshAll(){
     if(document.body.dataset.view==='printDesk')void PrintDesk.load(true);
     if(document.body.dataset.view==='attendance')await renderAttendance();
     if(document.body.dataset.view==='orderActivity')await renderOrderActivity();
-    setConnection(true,'متصل بالسحابة');
+    setConnection(true,'متصل بالسحابة');return true;
   }catch(e){
     console.error(e);
     if(isAuthError(e)){userRole=null;applyRole();showLogin();el('loginError').textContent=loginFailure(e);return}
@@ -1753,23 +1797,12 @@ async function readSession(){
   if(error)throw error;
   return data?.session||null;
 }
-// Recover only a fresh password sign-in, never an old session after logout.
 async function confirmLogin(fresh,revision){
-  const missing=()=>new Error('Auth session missing!');
-  if(!fresh?.access_token||!fresh.refresh_token||!fresh.user?.id)throw missing();
-  let session;
-  try{session=await readSession()}catch(e){if(!isAuthError(e))throw e}
-  if(revision!==authRevision)return false;
-  if(!session?.access_token){
-    loginStorage.useMemory();
-    const {error}=await db.auth.setSession({access_token:fresh.access_token,refresh_token:fresh.refresh_token});
-    if(error)throw error;
-    if(revision!==authRevision)return false;
-    session=await readSession();
-  }
-  if(revision!==authRevision)return false;
-  if(!session?.access_token||session.user?.id!==fresh.user.id)throw missing();
-  return true;
+ if(!fresh?.access_token||!fresh.user?.id)throw new Error('Auth session missing!');
+ const saved=await readSession();
+ if(revision!==authRevision)return false;
+ if(saved?.access_token!==fresh.access_token||saved?.user?.id!==fresh.user.id)throw new Error('Auth session missing!');
+ return true;
 }
 function showLogin(){if(document.body.classList.contains('menu-open'))toggleMenu(false);el('loginOverlay').classList.remove('hidden');setConnection(false,'غير مسجّل دخول');setTimeout(()=>{if(window.innerWidth>760)el('loginEmail')?.focus()},50)}
 function hideLogin(){el('loginOverlay').classList.add('hidden')}
@@ -1781,9 +1814,12 @@ async function doLogin(ev){
   let revision;
   try{
     await initialLogin;
+    if(el('activationPanel').hidden===false&&el('newPassword').value!==el('confirmNew').value){err.textContent='كلمتا المرور غير متطابقتين';return false}
     revision=++authRevision;
-    const {data,error}=await db.auth.signInWithPassword({email:el('loginEmail').value.trim(),password:el('loginPassword').value});
+    const {data,error}=await db.auth.signInWithPassword({email:el('loginEmail').value.trim(),replacement:el("activationPanel").hidden?undefined:el("newPassword").value,password:el('loginPassword').value});
+    if(error?.code==='activation'){el('activationPanel').hidden=false;el('newPassword').required=true;el('newPassword').focus();err.textContent='اختار كلمة مرور جديدة مختلفة من ١٠ حروف على الأقل وبحد أقصى ٧٢ بايت، واضغط تسجيل الدخول تاني.';return false}
     if(error)throw error;
+    el('activationPanel').hidden=true;el('newPassword').required=false;el('newPassword').value='';el('confirmNew').value='';
     el('loginPassword').value='';if(el('loginPassword').type==='text')togglePassword();
     if(await confirmLogin(data?.session,revision))await startApp(revision);
   }catch(e){
@@ -1815,14 +1851,14 @@ async function startApp(revision=authRevision){
   hideLogin();
   await refreshAll();
   if(revision!==authRevision||!userRole||!el('loginOverlay').classList.contains('hidden'))return;
-  if(!realtimeChannel)setupRealtime();
+  lastRevision=null;
   show('home');
 }
 db.auth.onAuthStateChange((evt)=>{
   if(evt==='SIGNED_OUT'){
     manualRows=[];resetCharge();clearInventoryForm();activeTerm=2;orderSection=0;
     authRevision++;
-    if(realtimeChannel){db.removeChannel(realtimeChannel);realtimeChannel=null}
+    lastRevision=null;
     PrintDesk.signOut();
     books=[];orders=[];withdrawals=[];userRole=null;applyRole();
     activityRequest++;attendanceRequest++;activityMonth='';activityPeople=[];managerPermissionContext='';
@@ -1835,7 +1871,14 @@ db.auth.onAuthStateChange((evt)=>{
   }
 });
 
-function setupRealtime(){realtimeChannel=db.channel('library-live-v2').on('postgres_changes',{event:'*',schema:'public',table:'books'},scheduleRefresh).on('postgres_changes',{event:'*',schema:'public',table:'orders'},scheduleRefresh).on('postgres_changes',{event:'*',schema:'public',table:'order_items'},scheduleRefresh).on('postgres_changes',{event:'*',schema:'public',table:'payments'},scheduleRefresh).on('postgres_changes',{event:'*',schema:'public',table:'withdrawals'},scheduleRefresh).subscribe()}
+let lastRevision=null;
+async function checkForUpdates(){
+ const {data,error}=await db.rpc('version');
+ if(error){setConnection(false,'تعذر الاتصال');return}
+ if(data!==lastRevision&&!suppressRefresh){
+   if(await refreshAll())lastRevision=data;
+ }else setConnection(true,'متصل بالسحابة');
+}
 function newOrder(){editingId=null;orderTerm=0;updateOrderTermUI();el('orderTitle').textContent='طلب جديد';el('saveBtn').textContent='حفظ الطلب';el('customer').value='';el('paid').value='0';el('notes').value='';el('orderNo').value='سيتم توليده تلقائيًا';lines=[{book_id:null,name:'',qty:1}];renderLines();show('newOrder')}
 function addLine(){lines.push({book_id:null,name:'',qty:1});renderLines()}
 function removeLine(i){if(protectedLine(i))return;lines.splice(i,1);if(!lines.length)lines.push({book_id:null,name:'',qty:1});renderLines()}
@@ -2684,7 +2727,7 @@ function printInvoice(orderId){
 <div id="printArea" aria-hidden="true"></div>
 <script>
 let autoRefreshInFlight=false;
-setInterval(async function(){if(document.hidden||!document.body.dataset.role||autoRefreshInFlight)return;autoRefreshInFlight=true;try{await refreshAll()}finally{autoRefreshInFlight=false}},15000);
+setInterval(async function(){if(document.hidden||!document.body.dataset.role||autoRefreshInFlight)return;autoRefreshInFlight=true;try{await checkForUpdates()}finally{autoRefreshInFlight=false}},30000);
 </script>
 </body>
 </html>
