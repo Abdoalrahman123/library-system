@@ -1,0 +1,19 @@
+name: Test Windows pickup helper
+on:
+  push:
+    branches: [windows-pickup]
+    paths: ['windows-pickup/**','.github/workflows/pickup-check.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile and run offline self-test
+        shell: cmd
+        working-directory: windows-pickup
+        run: call Start.cmd test
