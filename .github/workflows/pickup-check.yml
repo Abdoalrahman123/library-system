@@ -17,3 +17,8 @@ jobs:
         shell: cmd
         working-directory: windows-pickup
         run: call Start.cmd test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ElMohandes-Pickup
+          path: windows-pickup/Pickup.exe
+          retention-days: 2

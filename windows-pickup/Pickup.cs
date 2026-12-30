@@ -91,6 +91,16 @@ class Pickup : Form {
   return "";
  }
  // Inspect only the foreground WhatsApp window. Do not simulate Enter or click by coordinates.
+ static bool InChatList(AE e){
+  var walker=TreeWalker.ControlViewWalker;
+  for(int i=0;i<15;i++){
+   e=walker.GetParent(e);
+   if(e==null||e.Current.ControlType==CT.Window)break;
+   var t=e.Current.ControlType;
+   if(t==CT.ListItem||t==CT.DataItem||t==CT.List||t==CT.TreeItem)return true;
+  }
+  return false;
+ }
  static InvokePattern FindSend(string phone,string msg){
   var hwnd=GetForegroundWindow(); if(hwnd==IntPtr.Zero)return null;
   var window=AE.FromHandle(hwnd);
@@ -104,7 +114,7 @@ class Pickup : Form {
   foreach(AE el in controls){
    var c=el.Current;var r=c.BoundingRectangle;
    if(r.IsEmpty||!c.IsEnabled)continue;
-   if(r.Top<=w.Top+Math.Min(160,w.Height*.27)&&r.Height<=120&&SamePhone(c.Name,phone))headers.Add(el);
+   if(r.Top<=w.Top+Math.Min(160,w.Height*.27)&&r.Height<=120&&SamePhone(c.Name,phone)&&!InChatList(el))headers.Add(el);
    if(r.Bottom<w.Bottom-160)continue;
    if(c.ControlType==CT.Button&&IsSend(c.Name)){
     if(button!=null)return null;button=el;
