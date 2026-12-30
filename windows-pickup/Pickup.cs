@@ -98,7 +98,7 @@ class Pickup : Form {
  }
  public Pickup(){
   key=LoadKey();using(var sha=SHA256.Create()){tag=Hex(sha.ComputeHash(Encoding.UTF8.GetBytes(key)));}
-  Text="مطبعة المهندس  |  واتساب الاستلام  ·  3.0"; Width=590;Height=500;
+  Text="مطبعة المهندس  |  واتساب الاستلام  ·  3.1"; Width=590;Height=500;
   Font=new System.Drawing.Font("Segoe UI",11);
   RightToLeft=RightToLeft.Yes;RightToLeftLayout=true;
   FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
@@ -193,6 +193,11 @@ class Pickup : Form {
  }
  static bool Valid(string p,string n){return Regex.IsMatch(p,@"\A[1-9][0-9]{7,14}\z")&&Regex.IsMatch(n,@"\A[0-9]{1,18}\z");}
  static string TextFor(string n){return "أهلاً بحضرتك، طلبك رقم #"+n+" اتطبع بالكامل وجاهز للاستلام من مطبعة المهندس. شكرًا لتعاملك معانا.";}
+ static string Cash(long cents){return (cents/100m).ToString("0.00",System.Globalization.CultureInfo.InvariantCulture)+" ج.م";}
+ static string Notice(string n,long total,long paid,long refund){
+  long net=Math.Max(0L,paid-refund);
+  return TextFor(n).Replace(" شكرًا","\nإجمالي الطلب "+Cash(total)+"\nالمدفوع "+Cash(paid)+(refund>0?"\nاتردّ لك "+Cash(refund):"")+"\nالباقي عليك عند الاستلام "+Cash(Math.Max(0L,total-net))+"\nالباقي ليك "+Cash(Math.Max(0L,net-total))+"\nشكرًا");
+ }
  static string Link(string phone,string no){return "whatsapp://send?phone="+phone+"&text="+Uri.EscapeDataString(TextFor(no));}
  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
  [DllImport("user32.dll")] static extern bool IsIconic(IntPtr hwnd);
@@ -293,16 +298,17 @@ class Pickup : Form {
  bool SendReady(Map job){
   lastIssue="تعذّر فتح تطبيق واتساب";
   string p=Get(job,"phone"),n=Get(job,"order_no");if(!Valid(p,n)||!active)return false;
-  Process.Start(new ProcessStartInfo(Link(p,n)){UseShellExecute=true});
+  string msg=Notice(n,Convert.ToInt64(job["total_c"]),Convert.ToInt64(job["paid_c"]),Convert.ToInt64(job["refund_c"]));
+  Process.Start(new ProcessStartInfo("whatsapp://send?phone="+p+"&text="+Uri.EscapeDataString(msg)){UseShellExecute=true});
   DateTime stop=DateTime.UtcNow.AddSeconds(40);
   while(active&&DateTime.UtcNow<stop){
    Thread.Sleep(1000);
    try{
     var hwnd=ChatWindow();
-    if(FindSend(hwnd,p,TextFor(n))==null)continue;
+    if(FindSend(hwnd,p,msg)==null)continue;
     lastIssue="تعذّر تأكيد حالة الطلب";
     if(!Object.Equals(Call("pickup_verify",job)["ok"],true))return false;
-    var send=FindSend(hwnd,p,TextFor(n));if(send==null)continue;
+    var send=FindSend(hwnd,p,msg);if(send==null)continue;
     if(!active||DateTime.UtcNow>=stop)return false;
     lastIssue="تعذّر تأكيد ضغطة الإرسال";
     try{send.Invoke();return true;}catch{return false;}
@@ -334,6 +340,7 @@ class Pickup : Form {
  [STAThread] public static int Main(string[] args){
   if(args.Length==1&&args[0]=="--test"){
    try{if(!CheckPreferences())return 6;}catch{return 7;}
+   if(!Notice("7",10000,7500,0).Contains("عند الاستلام 25.00")||!Notice("7",10000,15000,1250).Contains("ليك 37.50")||!Notice("7",10000,10000,0).Contains("ليك 0.00"))return 8;
    string phone="201000000000";
    if(!HeaderPhone("رقم الهاتف: +٢٠ ١٠٠ ٠٠٠ ٠٠٠٠، متصل",phone)||HeaderPhone("+20 100 000 0001",phone)||HeaderPhone("01200000000 / 01000000000",phone)||HeaderPhone("مجموعة 01000000000",phone))return 2;
    if(!IsSend("إرسال الرسالة (Enter)")||!IsSend("Send message")||IsSend("إرسال ملف")||NativeApp("chrome"))return 3;

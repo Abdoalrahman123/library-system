@@ -624,7 +624,7 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
 <details class="admin-only" style="margin-bottom:16px;padding:12px;background:#eff7f5;border-radius:12px" ontoggle="if(this.open)pickupStatus()">
  <summary style="cursor:pointer;font-weight:700">واتساب المطبعة · ربط جهاز ويندوز</summary>
  <p role="status" id="stationState">افتح إعدادات الربط لمراجعة حالة الكمبيوتر.</p>
- <p>نزّل <a href="./windows-pickup/ElMohandes-Pickup.zip?v=3" download>برنامج ويندوز ٣.٠</a> على كمبيوتر المطبعة فقط. اقفل النسخة القديمة، وفك الضغط في مجلد ثابت وشغّل <bdi>Pickup.exe</bdi>. لو الجهاز جديد انسخ كود الجهاز هنا، ولو مربوط افتح البرنامج بنفس حساب ويندوز. فعّل «فتح البرنامج تلقائيًا مع ويندوز» وخيار الإرسال مرة واحدة. سيب الملف في مكانه وواتساب مسجّل بحساب المطبعة.</p>
+ <p>نزّل <a href="./windows-pickup/ElMohandes-Pickup.zip?v=31" download>برنامج ويندوز ٣.١</a> على كمبيوتر المطبعة فقط. اقفل النسخة القديمة، وفك الضغط في مجلد ثابت وشغّل <bdi>Pickup.exe</bdi>. لو الجهاز جديد انسخ كود الجهاز هنا، ولو مربوط افتح البرنامج بنفس حساب ويندوز. فعّل «فتح البرنامج تلقائيًا مع ويندوز» وخيار الإرسال مرة واحدة. سيب الملف في مكانه وواتساب مسجّل بحساب المطبعة.</p>
  <label for="stationCode">كود الجهاز من برنامج المطبعة</label>
  <input id="stationCode" dir="ltr" maxlength="64" autocomplete="off" placeholder="64 characters" spellcheck="false">
  <div class="actions" style="margin-top:10px">
@@ -2615,11 +2615,15 @@ function displayMobile(number){
   if(!number)return '';
   return number.startsWith('20')?number.slice(1):'+'+number;
 }
-function readyText(no){
-  return 'أهلاً بحضرتك 🌷 طلبك رقم #'+no+' اتطبع بالكامل وجاهز للاستلام من مطبعة المهندس. شكرًا لتعاملك معانا.';
+function readyText(o){
+ const f=orderFinancials(o),diff=(Math.round(f.orderValue*100)-Math.round(f.netPaid*100))/100;
+ return ['أهلاً بحضرتك، طلبك رقم #'+o.order_no+' اتطبع بالكامل وجاهز للاستلام من مطبعة المهندس.',
+ 'إجمالي الطلب '+money(f.orderValue)+' ج.م','المدفوع '+money(f.paid)+' ج.م',
+ ...(f.refunded?['اتردّ لك '+money(f.refunded)+' ج.م']:[]),
+ 'الباقي عليك عند الاستلام '+money(Math.max(0,diff))+' ج.م','الباقي ليك '+money(Math.max(0,-diff))+' ج.م','شكرًا لتعاملك معانا.'].join('\n');
 }
-function readyLink(phone,no){
-  return 'https://wa.me/'+phone+'?text='+encodeURIComponent(readyText(no));
+function readyLink(o){
+ return 'https://wa.me/'+o.customer_phone+'?text='+encodeURIComponent(readyText(o));
 }
 async function pickupStatus(){
   if(!isAdmin())return;
@@ -2651,7 +2655,7 @@ function customerCell(o){
   const ready=items.length&&items.every(i=>Number(i.printed_qty)>=Number(i.quantity))&&items.some(i=>Number(i.delivered_qty||0)<Number(i.quantity));
   return name+'<br><bdi dir="ltr">'+esc(displayMobile(o.customer_phone))+'</bdi>'+
     (ready?'<br><small>'+pickupLabel(o)+'</small>':'')+
-    (ready&&isAdmin()&&(!o.pickup_state||pickupLabel(o).startsWith('راجع'))?'<br><a target="_blank" rel="noopener noreferrer" class="share-btn" href="'+esc(readyLink(o.customer_phone,o.order_no))+'">واتساب الجاهزية يدويًا</a>':'');
+    (ready&&isAdmin()&&(!o.pickup_state||pickupLabel(o).startsWith('راجع'))?'<br><a target="_blank" rel="noopener noreferrer" class="share-btn" href="'+esc(readyLink(o))+'">واتساب الجاهزية يدويًا</a>':'');
 }
 function orderMatches(o,q){
   const digits=PrintDesk.digits(q).replace(/[\s()\-]/g,'').replace(/^(?:\+|00)/,'');
