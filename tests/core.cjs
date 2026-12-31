@@ -42,6 +42,10 @@ function fakeClient(){
       window.calls.push([n,args]);
       if(n==='mark_library_copy_printed')return {data:{pickup:window.pickupEvent}};
       if(n==='app_role')return {data:window.testRole};
+      if(n==='v2_production')return {data:{machines:[{id:'m1',name:'ماكينة اختبار',enabled:true}],waste:[]}};
+      if(n==='admin_v2_settings')return {data:{employees:[{id:'s1',email:'staff@example.test'}],rates:[{code:'primary',amount:35}],book_cost:[]}};
+      if(n==='admin_v2_finance')return {data:{costs:[{id:'o2',amount:50,kind:'actual'}],payments:[{method:'cash',amount:135}],refunds:[],waste:0}};
+      if(n==='admin_v2_clients')return {data:[{id:'sub1',name:'مطبعة اختبار',fee:10,expires_on:'2027-01-01'}]};
       if(n==='admin_order_activity_month')return {data:{employees:args.p_month==='2026-12-01'?[person,{email:'غير محدد',days:[{...day,work_date:'2026-12-17',orders:[{...order,order_no:4,due:0,net_paid:50}]}]}]:[]}};
       if(n==='employee_my_order_activity_month')return {data:person};
       if(n==='admin_attendance_month_with_deductions')return {data:{employees:[att]}};
@@ -62,6 +66,17 @@ const values=()=>[...nodes.orderActivitySummary.innerHTML.matchAll(/<b>(.*?)<\/b
  assert.equal(nodes.homeBalance.textContent,'125.00');
  assert.match(nodes.deliveryProgress.innerHTML,/50%/);
  assert.match(nodes.recentOrders.innerHTML,/عميل أ/);
+ assert.match(nodes.v2TodayStats.innerHTML,/طلبات اليوم/);
+ assert.match(nodes.v2Chart.innerHTML,/v2-chart-bar/);
+ run("show('production')");await tick();assert.match(nodes.prodQueue.innerHTML,/عميل أ/);assert.match(nodes.machineList.textContent,/ماكينة اختبار/);
+ run("show('smartStock')");await tick();assert.match(nodes.smartTable.innerHTML,/رياضة/);
+ run("show('financeV2')");await tick();assert.match(nodes.finMetrics.innerHTML,/هامش الطلبات/);assert.match(nodes.finMethods.innerHTML,/135.00/);
+ run("show('adminV2')");await tick();assert.match(nodes.v2Staff.innerHTML,/staff@example.test/);
+ run("show('subscriptions')");await tick();assert.match(nodes.clientTable.innerHTML,/مطبعة اختبار/);
+ assert.equal(run("V2.financeSummary([{id:'x',order_items:[{quantity:2,unit_price:25,delivered_qty:2}]}],[{id:'x',amount:30,kind:'actual'}],[{expense_kind:'operating',amount:5}]).net"),15);
+ assert.equal(run("V2.financeSummary([{id:'x',order_items:[{quantity:2,unit_price:25,delivered_qty:2}]}],[],[]).complete"),false);
+ assert.equal(run("V2.stockRows([{id:'b',term:2,stock:1}], [{created_at:'2026-12-18T05:00:00Z',order_items:[{book_id:'b',quantity:8,missing:2}]}],2)[0].proposal"),5);
+ run("show('home')");
  context.toggleMenu(true);
  assert.equal(nodes.menuToggle.getAttribute('aria-expanded'),'true');
  context.browseOrders(true,2);
@@ -338,6 +353,7 @@ assert.equal(context.calls.find(([n])=>n==='save_library_order_v3')[1].p_items[0
  assert.equal(count,1);
  assert.equal(roleCalls(),baseline+1);assert(!locked());
  assert.equal(document.body.dataset.role,'staff');
+ run("show('financeV2')");assert.equal(document.body.dataset.view,'home');
  await context.logout();
  saved=session;
  await login();

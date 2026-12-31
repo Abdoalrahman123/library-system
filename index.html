@@ -383,6 +383,22 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
 .copy-options input[type=checkbox]{width:17px;height:17px;min-height:0;margin:0;accent-color:#0d408c}
 .copy-options label:has(:checked){color:#11438b;background:#eef5ff;border-color:#6b9de4}
 .copy-options label:has(:disabled){opacity:.68}
+
+/* V2 management pages */
+.v2-head{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:0 0 16px;flex-wrap:wrap}
+.v2-head h2,.v2-head p{margin:0}.v2-head h2{font-size:25px;color:#102c52}.v2-head p{font-size:13px;margin-top:5px}
+.v2-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:14px 0}
+.v2-stat{border:1px solid #dfe8f2;border-radius:14px;background:#fff;padding:16px;min-width:0;box-shadow:0 3px 14px #15325006}
+.v2-stat span{font-size:12px;color:#62758c;display:block}.v2-stat b{display:block;font-size:24px;color:#103e72;line-height:1.5;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.v2-stat small{font-size:11px;color:#64748b}
+.v2-stat.good b{color:#087f66}.v2-stat.attention b{color:#bd6a17}
+.v2-toolbar{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin-bottom:16px}.v2-toolbar label{display:grid;gap:5px;min-width:130px;font-weight:600;color:#40536e}
+.v2-scroll{overflow-x:auto;scrollbar-width:thin;margin-top:12px}.v2-scroll table{min-width:670px}.v2-scroll small{display:block;color:#63748a;font-size:11px}.v2-scroll td{vertical-align:middle}
+.v2-tag{display:inline-block;border-radius:6px;background:#edf3fb;color:#20598c;padding:4px 8px;font-size:11px;font-weight:700}.v2-tag.urgent{color:#963d32;background:#fce7e1}.v2-tag.ready{color:#08745e;background:#dcf3ea}
+.v2-rates{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:14px}.v2-rate{background:#f6f9fc;border:1px solid #e3ebf3;padding:12px;border-radius:12px}.v2-rate label{display:block;margin-bottom:6px}.v2-rate .actions{flex-wrap:nowrap}
+.v2-welcome{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:15px;background:linear-gradient(115deg,#103c77,#106e78);color:#fff;border-radius:18px;padding:20px;margin-bottom:14px}.v2-welcome h2{color:white;font-size:23px;margin:0}.v2-welcome p{color:#d8eaf3;margin:4px 0 0}.v2-welcome button{background:#fff;color:#103c77}
+.v2-home-chart{display:grid;gap:8px;margin:8px 0}.v2-chart-row{display:grid;grid-template-columns:57px minmax(40px,1fr) 90px;gap:10px;align-items:center;font-size:12px}.v2-chart-track{height:15px;background:#eff4f9;border-radius:4px;overflow:hidden}.v2-chart-bar{height:100%;background:linear-gradient(90deg,#0b8b86,#1a67a0);border-radius:3px}.v2-flex{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.v2-actions{display:flex;flex-wrap:wrap;gap:8px}.v2-code{white-space:pre-wrap;overflow-wrap:anywhere;max-height:355px;overflow:auto;font-size:12px;direction:ltr;text-align:left;padding:10px;background:#f2f6fa;border-radius:10px}
+.v2-dialog{width:min(94vw,590px);border:1px solid #dce5f0;border-radius:16px;padding:20px}.v2-dialog::backdrop{background:#10325288}
+@media(max-width:600px){.v2-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.v2-stat{padding:12px}.v2-stat b{font-size:19px}.v2-head h2{font-size:21px}.v2-toolbar>*{flex:1}.v2-welcome{padding:15px}.v2-welcome h2{font-size:20px}}
 </style>
 </head>
 <body data-view="home">
@@ -509,18 +525,26 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
   <div class="nav-group">العمل اليومي</div>
   <button type="button" class="active" data-page="home" onclick="show('home')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg><span>الرئيسية</span></button>
   <button type="button" data-page="orders" onclick="browseOrders(false)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/></svg><span>الطلبات</span></button>
+  <button type="button"  data-page="production" onclick="show('production')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg><span>طابور الطباعة</span></button>
   <button type="button" data-page="completed" onclick="browseOrders(true)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.2 12.3 2.6 2.6 5-5.4"/></svg><span>تم التسليم</span></button>
   <button type="button" data-page="customers" onclick="show('customers')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19c.5-3.2 3-5 6-5s5.5 1.8 6 5"/><path d="M16 5.5a3 3 0 0 1 0 6M18.5 14.5c1.6.7 2.6 2.2 2.9 4.5"/></svg><span>العملاء</span></button>
   <div class="nav-group">المخزون</div>
   <button type="button" data-page="inventory" onclick="show('inventory')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8 12 3.5 20.5 8v8L12 20.5 3.5 16z"/><path d="M3.5 8 12 12.5 20.5 8M12 12.5v8"/></svg><span>المخزن</span></button>
+  <button type="button"  data-page="smartStock" onclick="show('smartStock')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10"/></svg><span>المخزن الذكي</span></button>
   <button type="button" data-page="missing" onclick="show('missing')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 21 19.5H3z"/><path d="M12 10v4.5M12 17.2v.01"/></svg><span>النواقص</span></button>
   <div class="nav-group">المتابعة والإدارة</div>
   <button type="button" data-page="orderActivity" onclick="show(this.dataset.page)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M8 16v-5m5 5V5m5 11V8"/></svg><span>متابعة الطلبات</span></button>
   <button type="button" data-page="attendance" onclick="show('attendance')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>الحضور والانصراف</span></button>
   <button type="button" class="admin-only" data-page="withdrawals" onclick="show('withdrawals')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 12h.01M17.5 12h.01"/></svg><span>سحب فلوس</span></button>
+  <button type="button" class="admin-only" data-page="financeV2" onclick="show('financeV2')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M6 17v-5m6 5V8m6 9V4"/></svg><span>الحسابات والأرباح</span></button>
+  <button type="button" class="admin-only" data-page="adminV2" onclick="show('adminV2')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v6c0 5-8 9-8 9s-8-4-8-9V6zM9 12l2 2 4-4"/></svg><span>الإدارة والأمان</span></button>
+  <button type="button" class="admin-only" data-page="subscriptions" onclick="show('subscriptions')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 10h18M7 15h5"/></svg><span>اشتراكات المطابع</span></button>
   <div class="nav-foot"><button type="button" data-install onclick="installApp()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>تثبيت البرنامج</button><button type="button" class="logout" onclick="logout()"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5V3H4v18h11v-2m-5-7h11m-4-4 4 4-4 4"/></svg><span id="roleLabel">خروج</span></button></div>
  </nav>
 <section id="home" class="page">
+<div class="v2-welcome"><div><h2>مطبعة المهندس</h2><p>نظرة على حركة العمل · <bdi id="v2TodayDate"></bdi></p></div><div class="v2-actions"><button onclick="newOrder()">＋ طلب جديد</button><button onclick="show('production')">طابور الطباعة</button></div></div>
+<div id="v2TodayStats" class="v2-grid"></div>
+<div class="panel"><div class="panel-title"><h2>قيمة الطلبات · آخر 7 أيام</h2><button class="link-btn admin-only" onclick="show('financeV2')">الحسابات والأرباح</button></div><div id="v2Chart" class="v2-home-chart"></div></div>
 <button class="staff-only today-link" onclick="openToday()">الحضور والانصراف · تسجيل اليوم ومراجعة خصوماتك ←</button>
  <div class="kpis">
   <div class="kpi"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="8" width="16" height="11" rx="2.5"/><path d="M16 13.5h.01"/></svg></i><span>الرصيد الحالي (ج.م)</span><b id="homeBalance">—</b></div>
@@ -538,6 +562,36 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
   <div id="deliveryProgress"></div>
  </div>
 </section>
+<section id="production" class="page hidden">
+<div class="v2-head"><div><h2>طابور الطباعة والتجهيز</h2><p class="muted">رتّب الأولويات والماكينات وسجّل التالف من غير تغيير كمية الطلب.</p></div><button onclick="V2.load('production')">تحديث</button></div>
+<div class="v2-grid" id="prodStats"></div>
+<div class="card"><div class="v2-toolbar"><label>الماكينة <select id="prodMachine" onchange="V2.renderQueue()"></select></label><label>الحالة <select id="prodFilter" onchange="V2.renderQueue()"><option value="">كل الطلبات المفتوحة</option><option value="printing">لم تكتمل الطباعة</option><option value="ready">جاهز للتسليم</option><option value="late">متأخر عن الموعد</option></select></label><label>بحث <input id="prodQuery" type="search" oninput="V2.renderQueue()" placeholder="الطلب أو اسم الصنف"></label></div>
+<div id="prodQueue" class="v2-scroll"></div></div>
+<div class="card"><h3>خطة الطباعة بالأصناف</h3><p class="muted">إجمالي النسخ التي لم تُطبع، مجمعة حسب الصنف والسلك والملحق. افتح الطلبات وسجّل الطباعة لكل نسخة بالفعل.</p><div class="v2-scroll" id="prodGroup"></div></div>
+<div class="card"><h3>التالف وإعادة الطباعة</h3><p class="muted">التسجيل للمحاسبة على الورق التالف فقط، ومش بيزوّد المخزون أو عدد النسخ المطبوعة.</p><div class="grid"><label>الطلب (اختياري)<select id="wasteOrder"></select></label><label>الماكينة<select id="wasteMachine"></select></label><label>عدد الأوراق<input id="wasteQty" type="number" min="1" step="1"></label><label>السبب<input id="wasteReason" maxlength="240" placeholder="حشر ورق، جودة طباعة..."></label></div><button onclick="submitOnce(this,V2.saveWaste)">تسجيل تالف</button><div class="v2-scroll" id="wasteList"></div></div>
+<div class="card admin-only"><h3>الماكينات</h3><div class="actions"><input id="machineName" placeholder="اسم الماكينة أو رقمها" maxlength="80" style="max-width:300px"><button onclick="submitOnce(this,V2.addMachine)">إضافة ماكينة</button></div><div id="machineList"></div></div>
+</section>
+<section id="smartStock" class="page hidden">
+<div class="v2-head"><div><h2>المخزن الذكي</h2><p class="muted">اتجاه الطلب في آخر 14 يومًا، والنسخ المقترحة لتغطية الطلبات المفتوحة وأسبوع قادم.</p></div><button onclick="Catalog.open()" class="admin-only green">استيراد وتسعير PDF</button></div>
+<div class="v2-grid" id="stockStats"></div><div class="card"><div class="v2-toolbar"><label>الترم <select id="smartTerm" onchange="V2.renderStock()"><option value="2">الترم الثاني</option><option value="1">الترم الأول</option></select></label><label>عرض <select id="smartFilter" onchange="V2.renderStock()"><option value="need">مطلوب طباعتها</option><option value="">كل الأصناف</option><option value="top">الأكثر طلبًا</option></select></label><label>بحث<input id="smartQuery" type="search" oninput="V2.renderStock()" placeholder="الصنف"></label></div><div id="smartTable" class="v2-scroll"></div></div></section>
+<section id="financeV2" class="page hidden admin-only">
+<div class="v2-head"><div><h2>الحسابات والأرباح</h2><p class="muted">قيمة الطلبات، الدفعات المصنفة، التكاليف والمصروفات.</p></div><button onclick="V2.load('financeV2')">تحديث الحسابات</button></div>
+<div class="card"><div class="v2-toolbar"><label>من<input type="date" id="finFrom"></label><label>إلى<input type="date" id="finTo"></label><button onclick="V2.load('financeV2')">عرض الفترة</button></div><div id="finMetrics" class="v2-grid"></div><p id="finWarning" class="muted"></p></div>
+<div class="card"><h3>التحصيلات حسب طريقة الدفع</h3><p class="muted">القديم بيظهر غير مصنف، والمردود المصنف من تاريخ التحديث. إجمالي المدفوع التاريخي يفضل كما هو في الخزنة.</p><div class="v2-scroll" id="finMethods"></div></div>
+<div class="card"><h3>تكلفة وربح الطلبات</h3><p class="muted">أدخل التكلفة الفعلية لكل طلب اكتمل، والتقدير يبقى منفصل. الربح المحقق هنا للطلبات المسلّمة بالكامل في مجموعة الطلبات بتاريخ إنشائها.</p><div id="finOrders" class="v2-scroll"></div></div>
+<div class="card"><h3>تصنيف المصروفات من سجل السحب</h3><p class="muted">تكلفة المخزون والمسحوبات الشخصية منفصلة عن مصروفات التشغيل لتجنب خصم تكلفة النسخ مرتين.</p><div id="finExpenses" class="v2-scroll"></div></div>
+<div class="card"><h3>أسعار التكلفة</h3><p class="muted">القيمة بالجنيه. سيب السعر فاضي لو لسه مش معروف. أسعار بيع الأصناف مستقلة. تقديرات الطلبات الجديدة تُحفظ بسعر التكلفة وقت الحفظ.</p><div id="finRates" class="v2-rates"></div></div>
+<div class="card"><h3>تكلفة صنف بعينه</h3><div class="v2-toolbar"><label>بحث<input id="costQuery" type="search" oninput="V2.renderCosts()" placeholder="اسم الكتاب"></label></div><div id="bookCostTable" class="v2-scroll"></div></div></section>
+<section id="adminV2" class="page hidden admin-only">
+<div class="v2-head"><div><h2>الإدارة والأمان</h2><p class="muted">صلاحيات الموظفين، النسخ الاحتياطية وسجل التغييرات.</p></div><button onclick="V2.load('adminV2')">تحديث</button></div>
+<div class="card"><h3>صلاحيات الموظفين</h3><p class="muted">التغيير يسري على العمليات القادمة من أي جهاز. صلاحية الحذف تفضل للمدير فقط.</p><div id="v2Staff" class="v2-scroll"></div></div>
+<div class="card"><h3>النسخ الاحتياطية</h3><p class="muted">نسخة بيانات عمل داخل قاعدة البيانات عند أول استخدام في اليوم، لآخر 7 أيام استخدام بحد أقصى. النسخة بتشمل البيانات التشغيلية من غير كلمات السر أو الجلسات. نزّل نسخة واحتفظ بيها في مكان آمن. الاسترجاع يتم بعد المراجعة كي لا تتعارض أرقام الطلبات وحركة المخزن.</p><button onclick="submitOnce(this,()=>V2.backup(null))">تنزيل نسخة بيانات الآن</button><div id="backupTable"></div></div>
+<div class="card"><h3>سجل العمليات والمحذوفات</h3><p class="muted">من تاريخ تشغيل V2، تفاصيل قبل وبعد واسم الموظف. المحذوف محفوظ للسجل والاسترداد المدروس.</p><div class="actions"><select id="auditFilter" onchange="V2.audit(true)" style="max-width:240px"><option value="">كل العمليات</option><option value="orders">الطلبات</option><option value="order_items">النسخ</option><option value="payments">المدفوعات</option><option value="books">المخزن</option><option value="employee_deductions">الخصومات</option><option value="attendance_days">الحضور</option></select><button onclick="V2.audit(true)">تحديث</button><button class="gray" onclick="V2.audit(false)">أقدم 50 عملية</button></div><div id="auditTable" class="v2-scroll"></div></div>
+</section>
+<section id="subscriptions" class="page hidden admin-only"><div class="v2-head"><div><h2>اشتراكات المطابع</h2><p class="muted">إدارة العقود والتجديدات للمطابع التي لها نظام وقاعدة بيانات مستقلة.</p></div><button onclick="V2.load('subscriptions')">تحديث</button></div><div class="card"><p class="muted">السجل إداري ولا ينشئ حساب مطبعة جديدة أو يوقّف الوصول آليًا. لكل مطبعة نسخة مستقلة قبل تفعيلها، ولا تشاركها تسجيل الدخول الخاص بمطبعة المهندس.</p><input type="hidden" id="subId"><div class="grid"><label>اسم المطبعة<input id="subName" maxlength="100"></label><label>التواصل<input id="subContact" maxlength="120"></label><label>رابط النظام المستقل<input id="subSite" type="url"></label><label>قيمة الاشتراك<input id="subFee" type="number" min="0" step="0.01"></label><label>المدة<select id="subPeriod"><option value="month">شهري</option></select></label><label>انتهاء الاشتراك<input id="subExpires" type="date"></label><label>ملاحظات<input id="subNotes" maxlength="400"></label></div><div class="actions"><button onclick="submitOnce(this,V2.saveClient)">حفظ الاشتراك</button><button class="gray" onclick="V2.resetClient()">إضافة جديد</button></div><div id="clientTable" class="v2-scroll"></div></div></section>
+
+<dialog id="prodEdit" class="v2-dialog"><h2 id="prodEditTitle">تحديد الإنتاج</h2><input id="prodEditId" type="hidden"><div class="grid"><label>الأولوية<select id="prodEditPriority"><option value="0">عادي</option><option value="1">مهم</option><option value="2">عاجل</option></select></label><label>الماكينة<select id="prodEditMachine"></select></label><label>الموعد<input id="prodEditDue" type="date"></label></div><div class="actions"><button onclick="submitOnce(this,V2.saveQueue)">حفظ</button><button class="gray" onclick="el('prodEdit').close()">إلغاء</button></div></dialog>
+<dialog id="auditDialog" class="v2-dialog"><h2>تفاصيل العملية</h2><pre id="auditBody" class="v2-code"></pre><button class="gray" onclick="el('auditDialog').close()">إغلاق</button></dialog>
 <section id="printDesk" class="page hidden">
  <div class="card">
   <div class="job-head"><h2 id="jobTitle">أوردر طباعة ملفات</h2>
@@ -574,7 +628,7 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
    <div id="jobRows"></div>
    <div class="job-footer">
     <div class="field"><label for="jobPaid">المدفوع بالجنيه</label><input id="jobPaid" inputmode="decimal" value="0" oninput="PrintDesk.update()"></div>
-    <div class="job-metrics" id="jobMetrics" aria-live="polite"></div>
+    <div class="field"><label for="jobMethod">طريقة الدفعة الجديدة</label><select id="jobMethod"><option value="unknown">غير مصنف</option><option value="cash">كاش</option><option value="vodafone">فودافون كاش</option><option value="instapay">إنستا باي</option><option value="other">أخرى</option></select></div><div class="job-metrics" id="jobMetrics" aria-live="polite"></div>
    </div>
    <div class="actions">
     <button type="button" id="jobSave" onclick="PrintDesk.save()">حفظ الأوردر</button>
@@ -609,14 +663,14 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
 <p class="muted" id="orderTermHint">اختار الترم الأول أو الثاني علشان تبدأ تضيف كتب.</p>
 <div class="grid">
 <div class="field"><label for="customer">اسم العميل</label><input id="customer"></div>
-<div class="field"><label for="paid">المدفوع</label><input id="paid" type="number" min="0" step="0.01" value="0"></div>
+<div class="field"><label for="orderMethod">طريقة الدفعة الجديدة</label><select id="orderMethod"><option value="unknown">غير مصنف</option><option value="cash">كاش</option><option value="vodafone">فودافون كاش</option><option value="instapay">إنستا باي</option><option value="other">أخرى</option></select></div><div class="field"><label for="paid">المدفوع</label><input id="paid" type="number" min="0" step="0.01" value="0"></div>
 <div class="field"><label for="orderPhone" id="orderPhoneLabel">رقم الموبايل</label><input type="tel" id="orderPhone" dir="ltr" inputmode="tel" autocomplete="off" maxlength="26" placeholder="01xxxxxxxxx" aria-describedby="orderPhoneHelp"><small class="muted" id="orderPhoneHelp">رقم واتساب العميل لإبلاغه عند اكتمال الطباعة</small></div>
 <div class="field"><label for="orderNo">رقم الطلب</label><input id="orderNo" readonly value="سيتم توليده تلقائيًا"></div>
 </div>
 <table><thead><tr><th>الكتاب</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th><th>الحالة</th><th></th></tr></thead><tbody id="lines"></tbody></table>
 <div class="actions" style="margin-top:10px"><button id="addOrderBook" class="green" onclick="addLine()">+ إضافة كتاب</button></div>
 <div class="summary" style="margin-top:14px"><div class="metric">الإجمالي: <b id="total">0.00</b></div><div class="metric">صافي المدفوع: <b id="paidView">0.00</b></div><div class="metric">عليه: <b id="due">0.00</b></div><div class="metric">له: <b id="credit">0.00</b></div></div>
-<div class="actions" style="margin-top:14px"><button id="saveBtn" onclick="saveOrder()">حفظ الطلب</button><button class="gray" onclick="newOrder()">إلغاء</button></div>
+<div class="actions" style="margin-top:14px"><button id="saveBtn" onclick="saveOrder()">حفظ الطلب</button><button class="gray" onclick="newOrder()">إلغاء</button><button class="gray" onclick="V2.exportDraft()">حفظ مسودة على الجهاز</button><button class="gray" onclick="el('draftImport').click()">فتح مسودة</button><input id="draftImport" type="file" accept=".json" class="hidden" onchange="V2.importDraft(this)"></div>
 <p class="muted">اختار الصنف من القائمة. <span class="admin-only">لو لسه منزلش، اكتب اسمه في الترم الثاني واحفظ الطلب لتسجيله كحجز.</span><span class="staff-only">لو مش موجود اطلب من المدير يضيفه.</span></p><p id="estimateNote" class="warn" hidden>الإجمالي مؤقت لحد ما الأصناف المحجوزة تتسعّر. أي دفعة هتتحفظ على الطلب.</p>
 </div></section>
 
@@ -718,7 +772,7 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
   <p class="muted admin-only">الطلبات القديمة من غير اسم مسجّل بتظهر تحت «غير محدد» وبتدخل في الإجمالي عند اختيار كل الحسابات.</p>
  </div>
 </section>
-<section id="attendance" class="page hidden"><div class="card"><h2>الحضور والانصراف</h2><div class="field"><label for="attendanceMonth">الشهر</label><input id="attendanceMonth" type="month" onchange="renderAttendance()"></div><div id="employeeAttendanceActions" class="actions"></div><div id="attendanceSummary"></div><div id="attendanceTable"></div></div><div class="card admin-only"><h2>تعديل حضور الموظف</h2><div class="grid"><div class="field"><label for="attendanceEmployee">الموظف</label><select id="attendanceEmployee" onchange="loadManagerPermissionIntervals(true)"></select></div><div class="field"><label for="attendanceEditDate">التاريخ</label><input id="attendanceEditDate" type="date" onchange="loadManagerPermissionIntervals(true)"></div><div class="field"><label for="attendanceEditStatus">الحالة</label><select id="attendanceEditStatus"><option value="present">حاضر</option><option value="absent">غياب</option><option value="excused">إذن معتمد</option></select></div><div class="field"><label for="attendanceEditTime">وقت الحضور</label><input id="attendanceEditTime" type="time" step="1"></div><div class="field"><label for="attendanceEditShiftEnd">نهاية الشفت</label><input id="attendanceEditShiftEnd" type="time"></div><div class="field"><label for="attendanceEditOvertimeStart">بداية الإضافي</label><input id="attendanceEditOvertimeStart" type="time"></div><div class="field"><label for="attendanceEditOvertimeEnd">نهاية الإضافي</label><input id="attendanceEditOvertimeEnd" type="time"></div><div class="field"><label for="attendanceEditNote">ملاحظة</label><input id="attendanceEditNote"></div></div><button onclick="submitOnce(this,saveAttendanceEdit)">حفظ تعديل الحضور</button><div class="permission-editor" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)"><h3>تحديد وقت الإذن والعودة</h3><div class="grid"><div class="field"><label for="permissionIntervalSelect">فترة الإذن المسجلة</label><select id="permissionIntervalSelect" onchange="selectManagerPermissionInterval()"></select></div><div class="field"><label for="permissionStartTime">وقت أخذ الإذن</label><input id="permissionStartTime" type="time" onchange="updatePermissionDuration()"></div><div class="field"><label for="permissionEndTime">وقت الرجوع</label><input id="permissionEndTime" type="time" onchange="updatePermissionDuration()"></div></div><div id="permissionDurationDisplay" class="muted" style="margin:8px 0">اختر اليوم والموظف، ثم حدد وقت الخروج والعودة.</div><div class="actions"><button class="gray" type="button" onclick="saveManagerPermission(true)">إضافة فترة إذن</button><button type="button" onclick="saveManagerPermission(false)">حفظ الفترة المختارة</button><button class="gray" type="button" onclick="loadManagerPermissionIntervals(true)">تحديث الفترات</button></div></div></div><div class="card admin-only"><h2>تسجيل خصم للموظف</h2><p class="muted">الموظف بيشوف قيمة الخصم. السبب والتعديل والمسح للمدير فقط.</p><div class="grid"><div class="field"><label for="deductionEmployee">الموظف</label><select id="deductionEmployee"></select></div><div class="field"><label for="deductionDate">اليوم</label><input id="deductionDate" type="date"></div><div class="field"><label for="deductionReason">سبب الخصم</label><input id="deductionReason" placeholder="اكتب سبب الخصم"></div><div class="field"><label for="deductionAmount">قيمة الخصم بالجنيه</label><input id="deductionAmount" type="number" min="0.01" step="0.01" placeholder="مثال 50"></div></div><button class="red" onclick="submitOnce(this,saveEmployeeDeduction)">تسجيل الخصم</button><div id="employeeDeductionsTable" style="margin-top:14px"></div></div></section>
+<section id="attendance" class="page hidden"><div class="card"><div class="panel-title"><h2>الحضور والانصراف</h2><button class="gray" onclick="V2.printSalary()">طباعة الكشف</button></div><div class="field"><label for="attendanceMonth">الشهر</label><input id="attendanceMonth" type="month" onchange="renderAttendance()"></div><div id="employeeAttendanceActions" class="actions"></div><div id="attendanceSummary"></div><div id="attendanceTable"></div></div><div class="card admin-only"><h2>تعديل حضور الموظف</h2><div class="grid"><div class="field"><label for="attendanceEmployee">الموظف</label><select id="attendanceEmployee" onchange="loadManagerPermissionIntervals(true)"></select></div><div class="field"><label for="attendanceEditDate">التاريخ</label><input id="attendanceEditDate" type="date" onchange="loadManagerPermissionIntervals(true)"></div><div class="field"><label for="attendanceEditStatus">الحالة</label><select id="attendanceEditStatus"><option value="present">حاضر</option><option value="absent">غياب</option><option value="excused">إذن معتمد</option></select></div><div class="field"><label for="attendanceEditTime">وقت الحضور</label><input id="attendanceEditTime" type="time" step="1"></div><div class="field"><label for="attendanceEditShiftEnd">نهاية الشفت</label><input id="attendanceEditShiftEnd" type="time"></div><div class="field"><label for="attendanceEditOvertimeStart">بداية الإضافي</label><input id="attendanceEditOvertimeStart" type="time"></div><div class="field"><label for="attendanceEditOvertimeEnd">نهاية الإضافي</label><input id="attendanceEditOvertimeEnd" type="time"></div><div class="field"><label for="attendanceEditNote">ملاحظة</label><input id="attendanceEditNote"></div></div><button onclick="submitOnce(this,saveAttendanceEdit)">حفظ تعديل الحضور</button><div class="permission-editor" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)"><h3>تحديد وقت الإذن والعودة</h3><div class="grid"><div class="field"><label for="permissionIntervalSelect">فترة الإذن المسجلة</label><select id="permissionIntervalSelect" onchange="selectManagerPermissionInterval()"></select></div><div class="field"><label for="permissionStartTime">وقت أخذ الإذن</label><input id="permissionStartTime" type="time" onchange="updatePermissionDuration()"></div><div class="field"><label for="permissionEndTime">وقت الرجوع</label><input id="permissionEndTime" type="time" onchange="updatePermissionDuration()"></div></div><div id="permissionDurationDisplay" class="muted" style="margin:8px 0">اختر اليوم والموظف، ثم حدد وقت الخروج والعودة.</div><div class="actions"><button class="gray" type="button" onclick="saveManagerPermission(true)">إضافة فترة إذن</button><button type="button" onclick="saveManagerPermission(false)">حفظ الفترة المختارة</button><button class="gray" type="button" onclick="loadManagerPermissionIntervals(true)">تحديث الفترات</button></div></div></div><div class="card admin-only"><h2>تسجيل خصم للموظف</h2><p class="muted">الموظف بيشوف قيمة الخصم. السبب والتعديل والمسح للمدير فقط.</p><div class="grid"><div class="field"><label for="deductionEmployee">الموظف</label><select id="deductionEmployee"></select></div><div class="field"><label for="deductionDate">اليوم</label><input id="deductionDate" type="date"></div><div class="field"><label for="deductionReason">سبب الخصم</label><input id="deductionReason" placeholder="اكتب سبب الخصم"></div><div class="field"><label for="deductionAmount">قيمة الخصم بالجنيه</label><input id="deductionAmount" type="number" min="0.01" step="0.01" placeholder="مثال 50"></div></div><button class="red" onclick="submitOnce(this,saveEmployeeDeduction)">تسجيل الخصم</button><div id="employeeDeductionsTable" style="margin-top:14px"></div></div></section>
 <dialog id="chargeEditor" aria-labelledby="chargeHeading">
  <div class="job-head"><h2 id="chargeHeading">تعديل الخصم اليدوي</h2><button type="button" class="gray" onclick="resetCharge()" aria-label="إغلاق">✕</button></div>
  <p id="chargeOwner"></p>
@@ -1294,7 +1348,7 @@ const PrintDesk=(()=>{
  function reset(){
   session++;rateRequest++;editing=null;rows=[];setBusy(false);
   for(const id of ['jobCustomer','jobPhone','jobNotes','shareText','sharePhone'])el(id).value='';
-  el('jobPaid').value='0';el('shareDialog').close?.();
+  el('jobPaid').value='0';el('jobMethod').value='unknown';el('shareDialog').close?.();
   status();draw();
  }
  function signOut(){stockSelection=null;el('stockDialog').close?.();reset();rates.clear();el('jobRate').value='';el('jobPriceList').replaceChildren()}
@@ -1338,7 +1392,7 @@ const PrintDesk=(()=>{
   setBusy(true);status('جاري حفظ الأوردر…');
   try{
    const {data,error}=await db.rpc('save_print_order',{p_order_id:editing?.id||null,p_customer_name:customer,
-    p_paid:summary.paid/100,p_phone:phone,p_notes:value('jobNotes'),p_items:lines,p_expected_total:summary.total/100,p_version:editing?.updated_at||null});
+    p_paid:summary.paid/100,p_method:value('jobMethod')||'unknown',p_phone:phone,p_notes:value('jobNotes'),p_items:lines,p_expected_total:summary.total/100,p_version:editing?.updated_at||null});
    if(current!==session)return;
    if(error)throw error;
    editing={id:data.id,order_no:data.order_no,paid:summary.paid/100,balance_returned_amount:editing?.balance_returned_amount||0,updated_at:data.updated_at};
@@ -1816,8 +1870,8 @@ async function fetchAll(make){
   return [...seen.values()];
 }
 async function loadBooks(){books=await fetchAll(()=>db.from('books').select('*',{count:'exact'}).order('name').order('id'))}
-async function loadOrders(){orders=await fetchAll(()=>db.from('orders').select('id,order_no,term,customer_name,customer_phone,ready_at,pickup_state,pickup_started_at,paid,balance_returned_amount,balance_returned_at,notes,created_at,updated_at,order_items(id,book_id,wire_binding,supplement,print_spec,quantity,unit_price,allocated,missing,printed_qty,delivered_qty,created_at,books(id,name,stock,price,term))',{count:'exact'}).order('order_no',{ascending:false}).order('id').order('created_at',{referencedTable:'order_items',ascending:true}))}
-async function loadWithdrawals(){withdrawals=await fetchAll(()=>db.from('withdrawals').select('id,amount,purpose,withdrawn_by,created_at',{count:'exact'}).order('created_at',{ascending:false}).order('id'))}
+async function loadOrders(){orders=await fetchAll(()=>db.from('orders').select('id,order_no,term,customer_name,customer_phone,ready_at,pickup_state,pickup_started_at,machine_id,priority,production_due,paid,balance_returned_amount,balance_returned_at,notes,created_at,updated_at,order_items(id,book_id,wire_binding,supplement,print_spec,quantity,unit_price,allocated,missing,printed_qty,delivered_qty,created_at,books(id,name,stock,price,term))',{count:'exact'}).order('order_no',{ascending:false}).order('id').order('created_at',{referencedTable:'order_items',ascending:true}))}
+async function loadWithdrawals(){withdrawals=await fetchAll(()=>db.from('withdrawals').select('id,amount,purpose,withdrawn_by,created_at,expense_kind',{count:'exact'}).order('created_at',{ascending:false}).order('id'))}
 function paidTotal(){return orders.reduce((s,o)=>s+(Number(o.paid)||0),0)}
 function withdrawnTotal(){return withdrawals.reduce((s,w)=>s+(Number(w.amount)||0),0)}
 function returnedBalanceTotal(){return orders.reduce((s,o)=>s+(Number(o.balance_returned_amount)||0),0)}
@@ -1842,6 +1896,8 @@ async function refreshAll(){
     renderCustomers();
     renderCompleted();
     renderWithdrawals();
+    if(document.body.dataset.view==='production')V2.renderQueue();
+    if(document.body.dataset.view==='smartStock')V2.renderStock();
     if(document.body.dataset.view==='printDesk')void PrintDesk.load(true);
     if(document.body.dataset.view==='attendance')await renderAttendance();
     if(document.body.dataset.view==='orderActivity')await renderOrderActivity();
@@ -1929,7 +1985,7 @@ db.auth.onAuthStateChange((evt)=>{
     manualRows=[];resetCharge();clearInventoryForm();activeTerm=2;orderSection=0;
     authRevision++;
     lastRevision=null;
-    PrintDesk.signOut();Catalog.reset(true);el('orderPhone').value='';el('stationCode').value='';el('stationState').textContent='';
+    V2.clear();PrintDesk.signOut();Catalog.reset(true);el('orderPhone').value='';el('stationCode').value='';el('stationState').textContent='';
     books=[];orders=[];withdrawals=[];userRole=null;applyRole();
     activityRequest++;attendanceRequest++;activityMonth='';activityPeople=[];managerPermissionContext='';
     for(const id of ['activityOwner','orderActivityTable','orderActivitySummary','attendanceSummary','attendanceTable','attendanceEmployee','deductionEmployee','employeeDeductionsTable','employeeAttendanceActions','permissionIntervalSelect'])el(id).replaceChildren();
@@ -1949,7 +2005,7 @@ async function checkForUpdates(){
    if(await refreshAll())lastRevision=data;
  }else setConnection(true,'متصل بالسحابة');
 }
-function newOrder(){editingId=null;orderTerm=0;updateOrderTermUI();el('orderTitle').textContent='طلب جديد';el('saveBtn').textContent='حفظ الطلب';el('customer').value='';el('paid').value='0';el('orderPhone').value='';el('orderNo').value='سيتم توليده تلقائيًا';lines=[{book_id:null,name:'',qty:1}];renderLines();show('newOrder')}
+function newOrder(){editingId=null;orderTerm=0;updateOrderTermUI();el('orderTitle').textContent='طلب جديد';el('saveBtn').textContent='حفظ الطلب';el('customer').value='';el('paid').value='0';el('orderMethod').value='unknown';el('orderPhone').value='';el('orderNo').value='سيتم توليده تلقائيًا';lines=[{book_id:null,name:'',qty:1}];renderLines();show('newOrder')}
 function addLine(){lines.push({book_id:null,name:'',qty:1});renderLines()}
 function removeLine(i){if(protectedLine(i))return;lines.splice(i,1);if(!lines.length)lines.push({book_id:null,name:'',qty:1});renderLines()}
 function searchNormalize(value){
@@ -2534,7 +2590,7 @@ async function saveOrder(){
     const {data,error}=await db.rpc('save_library_order_v3',{
       p_order_id:editingId,
       p_customer_name:customer,
-      p_paid:Number(el('paid').value)||0,
+      p_paid:Number(el('paid').value)||0,p_method:el('orderMethod').value||'unknown',
       p_phone:phone,
       p_items:payload
     });
@@ -2555,8 +2611,8 @@ async function saveOrder(){
   }finally{el('saveBtn').disabled=false}
 }
 
-function editOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;if(o.order_items?.some(i=>i.print_spec))return PrintDesk.edit(o);editingId=id;orderTerm=Number(o.term||2);updateOrderTermUI();el('orderTitle').textContent='تعديل الطلب #'+o.order_no;el('saveBtn').textContent='حفظ التعديل';el('customer').value=o.customer_name||'';el('paid').value=o.paid||0;el('orderPhone').value=displayMobile(o.customer_phone);el('orderNo').value=o.order_no;lines=(o.order_items||[]).map(i=>({originalId:i.book_id,supplement:!!i.supplement,wire_binding:!!i.wire_binding,book_id:i.book_id,name:i.books?.name||'',qty:Math.max(1,parseInt(i.quantity,10)||1)}));if(!lines.length)lines=[{book_id:null,name:'',qty:1}];renderLines();show('newOrder')}
-async function addPayment(id){const entry=prompt('قيمة الدفعة الجديدة؟','0');if(entry===null)return;const amount=parseNum(entry);if(!(amount>0)||!Number.isFinite(amount)||Number(amount.toFixed(2))!==amount)return alert('أدخل مبلغًا صحيحًا بحد أقصى رقمين بعد العلامة');try{const {error}=await db.rpc('add_library_payment',{p_order_id:id,p_amount:amount});if(error)throw error;await refreshAll()}catch(e){alert('حصل خطأ: '+e.message)}}
+function editOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;if(o.order_items?.some(i=>i.print_spec))return PrintDesk.edit(o);editingId=id;orderTerm=Number(o.term||2);updateOrderTermUI();el('orderTitle').textContent='تعديل الطلب #'+o.order_no;el('saveBtn').textContent='حفظ التعديل';el('customer').value=o.customer_name||'';el('paid').value=o.paid||0;el('orderMethod').value='unknown';el('orderPhone').value=displayMobile(o.customer_phone);el('orderNo').value=o.order_no;lines=(o.order_items||[]).map(i=>({originalId:i.book_id,supplement:!!i.supplement,wire_binding:!!i.wire_binding,book_id:i.book_id,name:i.books?.name||'',qty:Math.max(1,parseInt(i.quantity,10)||1)}));if(!lines.length)lines=[{book_id:null,name:'',qty:1}];renderLines();show('newOrder')}
+async function addPayment(id){const entry=prompt('قيمة الدفعة الجديدة؟','0');if(entry===null)return;const amount=parseNum(entry);if(!(amount>0)||!Number.isFinite(amount)||Number(amount.toFixed(2))!==amount)return alert('أدخل مبلغًا صحيحًا بحد أقصى رقمين بعد العلامة');const method=V2.askMethod();if(method===null)return;try{const {error}=await db.rpc('add_library_payment',{p_order_id:id,p_amount:amount,p_method:method});if(error)throw error;await refreshAll()}catch(e){alert('حصل خطأ: '+e.message)}}
 async function addCompletedPayment(id){
   const order=orders.find(o=>o.id===id);
   if(!order)return alert('الطلب غير موجود.');
@@ -2567,8 +2623,9 @@ async function addCompletedPayment(id){
   const amount=parseNum(entry);
   if(!(amount>0)||!Number.isFinite(amount)||Number(amount.toFixed(2))!==amount)return alert('أدخل مبلغًا صحيحًا بحد أقصى رقمين بعد العلامة');
   if(amount>due)return alert('الدفعة أكبر من المبلغ المستحق: '+money(due)+' جنيه.');
+  const method=V2.askMethod();if(method===null)return;
   try{
-    const {error}=await db.rpc('add_library_payment',{p_order_id:id,p_amount:amount});
+    const {error}=await db.rpc('add_library_payment',{p_order_id:id,p_amount:amount,p_method:method});
     if(error)throw error;
     await refreshAll();
     alert('تم تسجيل الدفعة وتحديث حساب العميل.');
@@ -2937,8 +2994,9 @@ async function returnCustomerBalance(id){
   const f=orderFinancials(order);
   if(!(f.credit>0))return alert('لا يوجد باقي مستحق للعميل.');
   if(!confirm('تأكيد أن العميل استلم باقي المبلغ '+money(f.credit)+' جنيه؟'))return;
+  const method=V2.askMethod();if(method===null)return;
   try{
-    const {error}=await db.rpc('return_library_balance',{p_order_id:id});
+    const {error}=await db.rpc('return_library_balance',{p_order_id:id,p_method:method});
     if(error)throw error;
     await refreshAll();
     alert('تم تسجيل أن العميل أخد الباقي.');
@@ -2963,11 +3021,201 @@ function renderCustomers(){
       return '<tr><td>'+esc(x.name)+'</td><td>'+x.orders+'</td><td>'+money(x.total)+'</td><td>'+money(x.delivered)+'</td><td>'+money(x.paid)+'</td><td>'+money(x.refunded)+'</td><td>'+(due>0?'<span class="negative">'+money(due)+'</span>':money(due))+'</td><td>'+(credit>0?'<span class="positive">'+money(credit)+'</span>':money(credit))+'</td></tr>';
     }).join('')+'</tbody></table>';
 }
-function renderHome(){homeActivity();el('homeBooks').textContent=books.length;el('homeOrders').textContent=orders.length;el('homeMissing').textContent=orders.reduce((s,o)=>s+(o.order_items||[]).reduce((a,i)=>a+(Number(i.missing)||0),0),0);el('homePaid').textContent=money(paidTotal());{const bal=cashBalance();el('homeBalance').textContent=money(bal);el('homeBalance').className=bal<0?'negative':''}}
+function renderHome(){V2.renderDashboard();homeActivity();el('homeBooks').textContent=books.length;el('homeOrders').textContent=orders.length;el('homeMissing').textContent=orders.reduce((s,o)=>s+(o.order_items||[]).reduce((a,i)=>a+(Number(i.missing)||0),0),0);el('homePaid').textContent=money(paidTotal());{const bal=cashBalance();el('homeBalance').textContent=money(bal);el('homeBalance').className=bal<0?'negative':''}}
 function clearWithdrawalForm(){el('withdrawAmount').value='';el('withdrawPurpose').value='';el('withdrawBy').value=''}
 async function saveWithdrawal(){if(!isAdmin())return alert('السحب للمدير فقط');const amount=Number(el('withdrawAmount').value);const purpose=el('withdrawPurpose').value.trim();const withdrawnBy=el('withdrawBy').value.trim();const balance=cashBalance();if(!(amount>0)||!el('withdrawAmount').checkValidity())return alert('اكتب مبلغ سحب صحيح');if(amount>balance)return alert('المبلغ أكبر من الرصيد الحالي: '+money(balance));if(!purpose)return alert('اكتب الغرض من السحب');if(!withdrawnBy)return alert('اكتب اسم الشخص الذي قام بالسحب');try{const {error}=await db.rpc('add_library_withdrawal',{p_amount:Number(amount.toFixed(2)),p_purpose:purpose,p_withdrawn_by:withdrawnBy});if(error)throw error;clearWithdrawalForm();await refreshAll();alert('تم تسجيل السحب')}catch(e){alert('تعذر تسجيل السحب: '+(e.message||e))}}
 function renderWithdrawals(){const paid=paidTotal();const total=withdrawnTotal();const returned=returnedBalanceTotal();const balance=cashBalance();if(el('withdrawPaid'))el('withdrawPaid').textContent=money(paid);if(el('withdrawTotal'))el('withdrawTotal').textContent=money(total);if(el('withdrawReturned'))el('withdrawReturned').textContent=money(returned);if(el('withdrawBalance')){el('withdrawBalance').textContent=money(balance);el('withdrawBalance').className=balance<0?'negative':''}const box=el('withdrawalsTable');if(!box)return;if(!withdrawals.length){box.innerHTML='<p class="muted">لا توجد عمليات سحب حتى الآن.</p>';return}box.innerHTML='<table><thead><tr><th>التاريخ</th><th>المبلغ</th><th>الغرض</th><th>تم بواسطة</th></tr></thead><tbody>'+withdrawals.map(w=>'<tr><td>'+new Date(w.created_at).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})+'</td><td><b>'+money(w.amount)+'</b></td><td>'+esc(w.purpose)+'</td><td>'+esc(w.withdrawn_by)+'</td></tr>').join('')+'</tbody></table>'}
 document.addEventListener('click',e=>{document.querySelectorAll('.suggest').forEach(x=>{if(!x.contains(e.target)&&!x.parentElement.contains(e.target))x.classList.add('hidden')})});
+
+const V2=(()=>{
+ const dateKey=v=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(v));
+ const dayAgo=n=>{let d=new Date(cairoDate()+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-n);return d.toISOString().slice(0,10)};
+ const num=x=>Number(x||0),currency=x=>money(x)+' ج';
+ const methodNames={cash:'كاش',vodafone:'فودافون كاش',instapay:'إنستا باي',other:'أخرى',unknown:'غير مصنف'};
+ const expenseNames={unknown:'غير مصنف',operating:'تشغيل وكهرباء وصيانة',salary:'مرتبات',owner:'مسحوب شخصي',stock:'شراء مخزون',other:'مصروف آخر'};
+ const rates={primary:'تكلفة نسخة ابتدائي',prep:'تكلفة نسخة إعدادي',supplement:'تكلفة الملحق',wire:'تكلفة السلك',paper_a4:'تكلفة ورقة A4',paper_a3:'تكلفة ورقة A3',paper_a5:'تكلفة ورقة A5',ink_bw:'تكلفة حبر وجه أسود',ink_color:'تكلفة حبر وجه ألوان'};
+ const labels={books:'المخزن',orders:'الطلبات',order_items:'بنود الطلب',payments:'الدفعات',withdrawals:'السحب',employee_deductions:'الخصومات',attendance_days:'الحضور',attendance_permissions:'الأذونات',employee_salary:'الرواتب',v2_order_cost:'تكلفة الطلب',v2_permissions:'الصلاحيات',v2_clients:'الاشتراكات',v2_machines:'الماكينات',v2_waste:'التالف',v2_cost_rates:'أسعار التكلفة'};
+ let production={machines:[],waste:[]},settings={rates:[],book_cost:[],employees:[]},finance=null,clients=[],auditRows=[],auditBefore=null,epoch=0,loadId=0;
+ async function req(op,a={}){
+  const revision=authRevision;
+  const {data,error}=await db.rpc(op,a);
+  if(revision!==authRevision)throw Error('الجلسة اتغيرت');
+  if(error)throw Error(error.message||'تعذّر تنفيذ العملية');
+  return data;
+ }
+ const showError=e=>alert(e.message||'تعذّر تنفيذ العملية');
+ const stat=(label,value,detail='',cls='')=>'<div class="v2-stat '+cls+'"><span>'+esc(label)+'</span><b>'+esc(value)+'</b>'+(detail?'<small>'+esc(detail)+'</small>':'')+'</div>';
+ const table=(headers,rows)=>rows.length?'<table><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>':'<p class="empty">لا توجد بيانات مطابقة.</p>';
+ const opt=(value,label,selected)=>'<option value="'+esc(value)+'" '+(String(value)===String(selected??'')?'selected':'')+'>'+esc(label)+'</option>';
+ const safeId=id=>esc(id);
+ const button=(label,action,id,cls='gray')=>'<button class="'+cls+'" data-id="'+safeId(id)+'" onclick="V2.'+action+'(this.dataset.id)">'+esc(label)+'</button>';
+ const getOrder=id=>orders.find(o=>o.id===id);
+ const lineLeft=i=>Math.max(0,num(i.quantity)-num(i.printed_qty));
+ const left=o=>(o.order_items||[]).reduce((s,i)=>s+lineLeft(i),0);
+ const active=o=>!isOrderFullyDelivered(o)&&(o.order_items||[]).length;
+ const late=o=>!!o.production_due&&o.production_due<cairoDate()&&active(o)&&left(o)>0;
+ const machineName=id=>production.machines.find(m=>m.id===id)?.name||'بدون ماكينة';
+ function renderDashboard(){
+  const today=cairoDate(),todays=orders.filter(o=>dateKey(o.created_at)===today),month=today.slice(0,7);
+  const sums=todays.reduce((a,o)=>{let f=orderFinancials(o);a.total+=f.orderValue;a.paid+=f.netPaid;return a},{total:0,paid:0});
+  const open=orders.filter(active),ready=open.filter(o=>!left(o)),printing=open.filter(o=>left(o)>0);
+  const due=orders.reduce((s,o)=>s+orderFinancials(o).due,0);
+  el('v2TodayDate').textContent=today;
+  el('v2TodayStats').innerHTML=stat('طلبات اليوم',todays.length,'بحسب تاريخ الإنشاء')+stat('قيمة طلبات اليوم',currency(sums.total))+stat('في انتظار الطباعة',printing.length,'طلبات مفتوحة','attention')+stat('جاهز للاستلام',ready.length,'لم يُسلّم بالكامل','good')+stat('مستحق على المُسلّم',currency(due),'جميع الطلبات');
+  const days=Array.from({length:7},(_,i)=>dayAgo(6-i));
+  const values=days.map(d=>orders.filter(o=>dateKey(o.created_at)===d).reduce((s,o)=>s+orderFinancials(o).orderValue,0));
+  const high=Math.max(1,...values);
+  el('v2Chart').innerHTML=days.map((d,i)=>'<div class="v2-chart-row"><bdi>'+d.slice(5)+'</bdi><div class="v2-chart-track"><div class="v2-chart-bar" style="width:'+Math.min(100,100*values[i]/high)+'%"></div></div><bdi>'+currency(values[i])+'</bdi></div>').join('');
+ }
+ function stockRows(pool,all,term){
+  const since=dayAgo(13),demand=new Map(),need=new Map();
+  for(const o of all)for(const i of o.order_items||[]){
+   if(!i.book_id)continue;
+   need.set(i.book_id,(need.get(i.book_id)||0)+num(i.missing));
+   if(dateKey(o.created_at)>=since)demand.set(i.book_id,(demand.get(i.book_id)||0)+num(i.quantity));
+  }
+  return pool.filter(b=>Number(b.term||2)===term).map(b=>{const demand14=demand.get(b.id)||0,missing=need.get(b.id)||0,forecast=Math.ceil(demand14/2);return {b,demand14,missing,forecast,proposal:b.awaiting_price?0:missing+Math.max(0,forecast-num(b.stock))}});
+ }
+ function renderStock(){
+  let rows=stockRows(books,orders,Number(el('smartTerm').value||2)),all=rows.slice();
+  const q=searchNormalize(el('smartQuery').value),f=el('smartFilter').value;
+  rows=rows.filter(r=>(!q||searchNormalize(r.b.name).includes(q))&&(f==='need'?r.proposal>0:f==='top'?r.demand14>0:true));
+  rows.sort((a,b)=>(f==='top'?b.demand14-a.demand14:b.proposal-a.proposal)||a.b.name.localeCompare(b.b.name,'ar'));
+  el('stockStats').innerHTML=stat('الأصناف',all.length)+stat('أصناف تحتاج طباعة',all.filter(r=>r.proposal>0).length)+stat('نسخ مقترحة',all.reduce((s,r)=>s+r.proposal,0),'تقدير من حركة آخر أسبوعين')+stat('حجوزات لم تسعّر',all.filter(r=>r.b.awaiting_price).length);
+  el('smartTable').innerHTML=table(['الصنف','متاح','ناقص للطلبات','طلب آخر 14 يوم','المقترح',''],rows.map(r=>[esc(r.b.name)+(r.b.awaiting_price?'<small>في انتظار التسعير</small>':''),num(r.b.stock),r.missing,r.demand14,r.b.awaiting_price?'—':'<b>'+r.proposal+'</b>',button('فتح المخزن','openBook',r.b.id)]));
+ }
+ function renderQueue(){
+  let base=orders.filter(active).sort((a,b)=>num(b.priority)-num(a.priority)||String(a.production_due||'9999').localeCompare(String(b.production_due||'9999'))||Number(a.order_no)-Number(b.order_no));
+  let f=el('prodFilter').value,m=el('prodMachine').value,q=searchNormalize(el('prodQuery').value);
+  const rows=base.filter(o=>(!m||o.machine_id===m)&&(f==='printing'?left(o)>0:f==='ready'?left(o)===0:f==='late'?late(o):true)&&(!q||searchNormalize(o.order_no+' '+o.customer_name+' '+(o.order_items||[]).map(PrintDesk.name).join(' ')).includes(q)));
+  el('prodStats').innerHTML=stat('قيد الطباعة',base.filter(o=>left(o)>0).length)+stat('نسخ لم تطبع',base.reduce((s,o)=>s+left(o),0))+stat('عاجل',base.filter(o=>num(o.priority)===2&&left(o)).length)+stat('متأخر',base.filter(late).length,'حسب موعد التسليم المحدد','attention');
+  el('prodQueue').innerHTML=table(['الطلب','البنود المتبقية','الأولوية','الماكينة / الموعد','الإجراء'],rows.map(o=>['<b>#'+esc(o.order_no)+'</b><small>'+esc(o.customer_name)+'</small>',(o.order_items||[]).map(i=>'<div>'+esc(PrintDesk.name(i))+' <b>'+lineLeft(i)+'</b> / '+num(i.quantity)+'</div>').join(''),'<span class="v2-tag '+(left(o)?num(o.priority)===2?'urgent':'':'ready')+'">'+(left(o)?['عادي','مهم','عاجل'][num(o.priority)]:'جاهز')+'</span>',esc(machineName(o.machine_id))+'<small>'+esc(o.production_due||'بدون موعد')+'</small>',button('تحديد الإنتاج','editQueue',o.id)+' '+button('فتح الطلب','openOrder',o.id,'green')]));
+  const g=new Map();
+  for(const o of rows)for(const i of o.order_items||[]){let n=lineLeft(i);if(!n)continue;let k=i.book_id?i.book_id+':'+!!i.wire_binding+':'+!!i.supplement:'print:'+i.id;let a=g.get(k)||{name:PrintDesk.name(i),n:0,orders:[]};a.n+=n;if(!a.orders.includes(o.order_no))a.orders.push(o.order_no);g.set(k,a)}
+  el('prodGroup').innerHTML=table(['الصنف / الملف','نسخ لم تُطبع','الطلبات'],[...g.values()].sort((a,b)=>b.n-a.n).map(x=>[esc(x.name),x.n,esc(x.orders.map(n=>'#'+n).join('، '))]));
+ }
+ function renderProduction(){
+  let old=el('prodMachine').value;let options=(s)=>opt('','بدون ماكينة',s)+production.machines.filter(m=>m.enabled).map(m=>opt(m.id,m.name,s)).join('');
+  el('prodMachine').innerHTML=opt('','كل الماكينات',old)+production.machines.map(m=>opt(m.id,m.name,old)).join('');
+  el('wasteMachine').innerHTML=options(el('wasteMachine').value);
+  el('wasteOrder').innerHTML=opt('','بدون طلب',el('wasteOrder').value)+orders.filter(active).map(o=>opt(o.id,'#'+o.order_no+' '+o.customer_name,el('wasteOrder').value)).join('');
+  el('machineList').textContent=production.machines.map(m=>m.name).join(' · ')||'لا توجد ماكينات مسجلة';
+  el('wasteList').innerHTML=table(['الوقت','الطلب','الماكينة','الأوراق','السبب'],production.waste.map(w=>[esc(new Date(w.created_at).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})),esc(getOrder(w.order_id)?.order_no||'—'),esc(machineName(w.machine_id)),num(w.sheets),esc(w.reason)]));
+  renderQueue();
+ }
+ function editQueue(id){
+  const o=getOrder(id);if(!o)return;
+  el('prodEditId').value=id;el('prodEditTitle').textContent='تجهيز الطلب #'+o.order_no;
+  el('prodEditPriority').value=String(o.priority||0);
+  el('prodEditMachine').innerHTML=opt('','بدون ماكينة',o.machine_id)+production.machines.filter(m=>m.enabled).map(m=>opt(m.id,m.name,o.machine_id)).join('');
+  el('prodEditDue').value=o.production_due||'';
+  el('prodEdit').showModal();
+ }
+ async function saveQueue(){try{await req('v2_queue_set',{id:el('prodEditId').value,priority:Number(el('prodEditPriority').value),machine:el('prodEditMachine').value||null,due:el('prodEditDue').value||null});el('prodEdit').close();await refreshAll();renderProduction()}catch(e){showError(e)}}
+ async function saveWaste(){let n=Number(el('wasteQty').value),reason=el('wasteReason').value.trim();if(!Number.isInteger(n)||n<1||!reason)return alert('ادخل عدد الأوراق والسبب');try{await req('v2_waste',{order_id:el('wasteOrder').value||null,machine:el('wasteMachine').value||null,sheets:n,reason});el('wasteQty').value='';el('wasteReason').value='';await load('production')}catch(e){showError(e)}}
+ async function addMachine(){let name=el('machineName').value.trim();if(!name)return;try{await req('admin_v2_machine',{name});el('machineName').value='';await load('production')}catch(e){showError(e)}}
+ function openBook(id){let b=books.find(x=>x.id===id);if(!b)return;chooseTerm(b.term);selectInventoryBook(id);show('inventory')}
+ function openOrder(id){let o=getOrder(id);if(!o)return;orderSection=Number(o.term||2);show(isOrderFullyDelivered(o)?'completed':'orders');let e=el(isOrderFullyDelivered(o)?'completedSearch':'orderSearch');if(e)e.value='#'+o.order_no;if(isOrderFullyDelivered(o))renderCompleted();else renderOrders()}
+ function financeSummary(orderList,costs,expenses){
+  let costmap=new Map(costs.map(c=>[c.id,c])),revenue=0,realValue=0,realCost=0,estimateValue=0,estimateCost=0,unknown=0,unclassified=0,expense=0,delivered=0,unconfirmed=0;
+  for(const o of orderList){let f=orderFinancials(o),c=costmap.get(o.id);revenue+=f.orderValue;if(!isOrderFullyDelivered(o))continue;delivered++;
+   if(c?.kind==='actual'){realValue+=f.orderValue;realCost+=num(c.amount)}
+   else if(c?.kind==='estimated'){estimateValue+=f.orderValue;estimateCost+=num(c.amount);unconfirmed++}
+   else{unknown++;unconfirmed++}}
+  for(const w of expenses){if(['operating','salary','other'].includes(w.expense_kind))expense+=num(w.amount);else if(!w.expense_kind||w.expense_kind==='unknown')unclassified+=num(w.amount)}
+  return {revenue,realValue,realCost,estimateValue,estimateCost,unknown,unconfirmed,unclassified,expense,delivered,gross:realValue-realCost,net:realValue-realCost-expense,complete:unconfirmed===0&&unclassified===0};
+ }
+ function period(){return [el('finFrom').value||cairoDate().slice(0,7)+'-01',el('finTo').value||cairoDate()]}
+ function renderFinance(){
+  if(!finance)return;
+  let [from,to]=period();let oo=orders.filter(o=>{let d=dateKey(o.created_at);return d>=from&&d<=to}),ww=withdrawals.filter(w=>{let d=dateKey(w.created_at);return d>=from&&d<=to});
+  const f=financeSummary(oo,finance.costs||[],ww),p=(finance.payments||[]).reduce((s,v)=>s+num(v.amount),0);
+  el('finMetrics').innerHTML=stat('قيمة الطلبات',currency(f.revenue),'جميع الحالات')+stat('الدفعات المسجلة',currency(p),'حسب تاريخ الدفع')+stat('هامش الطلبات بتكلفة فعلية',currency(f.gross),'من '+currency(f.realValue)+' مبيعات مسلّمة','good')+stat('مصروفات تشغيل وراتب',currency(f.expense))+stat('هامش الطلبات بالتكلفة المقدّرة',currency(f.estimateValue-f.estimateCost),'غير مؤكد')+stat('نتيجة الفترة المسجلة',f.complete?currency(f.net):'غير مكتملة',f.complete?'هامش المسلّم ناقص المصروفات المصنفة':'يلزم تأكيد التكلفة والتصنيف','attention');
+  el('finWarning').textContent='طلبات مسلّمة من غير تكلفة فعلية: '+f.unconfirmed+' (منها '+f.unknown+' غير مسعّرة). سحب غير مصنف: '+currency(f.unclassified)+'. تالف مسجل: '+num(finance.waste)+' ورقة. الاستحقاقات غير المسددة والتكاليف غير المسجلة لا تدخل في صافي الفترة.';
+  const pmap=new Map((finance.payments||[]).map(x=>[x.method,num(x.amount)])),rmap=new Map((finance.refunds||[]).map(x=>[x.method,num(x.amount)]));
+  el('finMethods').innerHTML=table(['طريقة الدفع','دفعات','مردود مصنف','الصافي المسجل'],Object.keys(methodNames).map(k=>[methodNames[k],currency(pmap.get(k)||0),currency(rmap.get(k)||0),currency((pmap.get(k)||0)-(rmap.get(k)||0))]));
+  const costs=new Map((finance.costs||[]).map(c=>[c.id,c]));
+  el('finOrders').innerHTML=table(['الطلب','القيمة','الحالة','التكلفة','الهامش',''],oo.sort((a,b)=>Number(b.order_no)-Number(a.order_no)).map(o=>{let c=costs.get(o.id),f=orderFinancials(o);return ['#'+esc(o.order_no)+'<small>'+esc(o.customer_name)+'</small>',currency(f.orderValue),isOrderFullyDelivered(o)?'مسلّم':'مفتوح',c?currency(c.amount)+'<small>'+(c.kind==='actual'?'فعلية':'تقديرية')+'</small>':'غير مسجلة',c?currency(f.orderValue-num(c.amount)):'—',button('تأكيد التكلفة','setOrderCost',o.id)]}));
+  el('finExpenses').innerHTML=table(['التاريخ','الغرض','المبلغ','التصنيف'],ww.map(w=>[esc(dateKey(w.created_at)),esc(w.purpose),currency(w.amount),'<select aria-label="تصنيف السحب" data-id="'+safeId(w.id)+'" onchange="V2.expense(this.dataset.id,this.value)">'+Object.keys(expenseNames).map(k=>opt(k,expenseNames[k],w.expense_kind||'unknown')).join('')+'</select>']));
+ }
+ function renderCosts(){
+  const q=searchNormalize(el('costQuery').value),costs=new Map(settings.book_cost.map(b=>[b.book_id,b.amount]));
+  el('bookCostTable').innerHTML=table(['الصنف','الترم','تكلفة خاصة',''],books.filter(b=>!q||searchNormalize(b.name).includes(q)).slice(0,q?150:40).map(b=>[esc(b.name),termName(b),costs.has(b.id)?currency(costs.get(b.id)):'حسب السعر الموحد',button('تعديل','setBookCost',b.id)]));
+ }
+ function renderRates(){
+  let m=new Map(settings.rates.map(r=>[r.code,r.amount]));
+  el('finRates').innerHTML=Object.keys(rates).map(k=>'<div class="v2-rate"><label for="cost-'+k+'">'+rates[k]+'</label><div class="actions"><input type="number" id="cost-'+k+'" min="0" step="0.01" placeholder="غير مسجل" value="'+esc(m.has(k)?m.get(k):'')+'"><button data-id="'+k+'" onclick="V2.saveRate(this.dataset.id)">حفظ</button></div></div>').join('');
+  renderCosts();
+ }
+ function amount(v){if(v.trim()==='')return null;let x=parseNum(v);if(!Number.isFinite(x)||x<0||x>=1e9||Math.round(x*100)/100!==x)throw Error('اكتب تكلفة صحيحة بالجنيه');return x}
+ async function saveRate(k){if(!isAdmin())return;try{await req('admin_v2_rate',{code:k,amount:amount(el('cost-'+k).value)});settings=await req('admin_v2_settings');renderRates()}catch(e){showError(e)}}
+ async function setBookCost(id){let old=settings.book_cost.find(x=>x.book_id===id),v=prompt('تكلفة النسخة للصنف. سيبها فاضية لاستخدام السعر الموحد.',old?String(old.amount):'');if(v===null)return;try{await req('admin_v2_book_cost',{id,amount:amount(v)});settings=await req('admin_v2_settings');renderCosts()}catch(e){showError(e)}}
+ async function setOrderCost(id){let old=finance.costs.find(x=>x.id===id),v=prompt('التكلفة الفعلية لكل بنود الطلب بالكامل بالجنيه. سيبها فاضية لإزالة التكلفة.',old?String(old.amount):'');if(v===null)return;try{await req('admin_v2_order_cost',{id,amount:amount(v)});await load('financeV2')}catch(e){showError(e)}}
+ async function expense(id,kind){try{await req('admin_v2_expense',{id,kind});await loadWithdrawals();renderFinance()}catch(e){showError(e);renderFinance()}}
+ function renderStaff(){
+  const keys=['stock','edit','pay','print','deliver'];
+  el('v2Staff').innerHTML=table(['الموظف','المخزن','تعديل الطلب','الدفع والمردود','الطباعة','التسليم',''],settings.employees.map(u=>[esc(u.email),...keys.map(k=>'<input type="checkbox" aria-label="'+esc(k)+'" id="perm-'+safeId(u.id)+'-'+k+'" style="width:18px;height:18px" '+(u.permissions?.['can_'+k]!==false?'checked':'')+'>'),button('حفظ','saveStaff',u.id,'green')]));
+ }
+ async function saveStaff(id){try{let a={id};for(let k of ['stock','edit','pay','print','deliver'])a[k]=el('perm-'+id+'-'+k).checked;await req('admin_v2_permissions',a);settings=await req('admin_v2_settings');renderStaff();alert('تم حفظ الصلاحيات')}catch(e){showError(e)}}
+ function download(data,name){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+ async function backup(day){if(!isAdmin())return;try{if(!confirm('تنزيل نسخة تحتوي بيانات العملاء والموظفين؟ احتفظ بها في مكان خاص.'))return;const data=await req('admin_v2_backup',{day});if(!data?.format)throw Error('النسخة مش متاحة');download(data,'ElMohandes-Backup-'+(day||cairoDate())+'.json')}catch(e){showError(e)}}
+ function renderBackups(b){el('backupTable').innerHTML=table(['اليوم','التوقيت','النسخة'],b.map(x=>[esc(x.day),esc(new Date(x.created_at).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})),button('تنزيل','backup',x.day)]))}
+ async function audit(reset){if(!isAdmin())return;try{if(reset)auditBefore=null;let a=await req('admin_v2_audit',{entity:el('auditFilter').value,before:auditBefore});if(!a.length&&!reset)return alert('لا توجد عمليات أقدم');auditRows=a;auditBefore=a.length?a[a.length-1].id:null;el('auditTable').innerHTML=table(['التوقيت','المستخدم','القسم','العملية',''],a.map(x=>[esc(new Date(x.at).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})),esc(x.email||'غير محدد'),esc(labels[x.entity]||x.entity),({INSERT:'إضافة',UPDATE:'تعديل',DELETE:'حذف'})[x.action]||esc(x.action),button('قبل وبعد','auditDetail',x.id)]))}catch(e){showError(e)}}
+ function auditDetail(id){const a=auditRows.find(x=>String(x.id)===String(id));if(!a)return;el('auditBody').textContent=JSON.stringify({before:a.before_row,after:a.after_row},null,2);el('auditDialog').showModal()}
+ function resetClient(){for(const k of ['Id','Name','Contact','Site','Fee','Expires','Notes'])el('sub'+k).value='';el('subPeriod').value='month'}
+ function renderClients(){el('clientTable').innerHTML=table(['المطبعة','الاشتراك الشهري','التجديد','الحالة',''],clients.map(c=>[esc(c.name)+'<small>'+esc(c.contact||'')+'</small>',currency(c.fee),esc(c.expires_on),'<span class="v2-tag '+(c.expires_on<cairoDate()?'urgent':'ready')+'">'+(c.expires_on<cairoDate()?'انتهى':'ساري حسب التاريخ')+'</span>',button('تعديل','editClient',c.id)]))}
+ function editClient(id){let c=clients.find(x=>x.id===id);if(!c)return;for(const [k,v] of Object.entries({Id:c.id,Name:c.name,Contact:c.contact,Site:c.site,Fee:c.fee,Expires:c.expires_on,Notes:c.notes}))el('sub'+k).value=v??'';el('subPeriod').value='month'}
+ async function saveClient(){let fee=el('subFee').value;try{if(!el('subName').value.trim()||!fee||!el('subExpires').value)throw Error('حدد الاسم والاشتراك الشهري وموعد التجديد');await req('admin_v2_client_save',{id:el('subId').value||null,name:el('subName').value,site:el('subSite').value,contact:el('subContact').value,fee:amount(fee),period:'month',expires:el('subExpires').value,notes:el('subNotes').value});resetClient();await load('subscriptions')}catch(e){showError(e)}}
+ function clear(){epoch++;loadId++;production={machines:[],waste:[]};settings={rates:[],book_cost:[],employees:[]};finance=null;clients=[];auditRows=[];auditBefore=null;for(let id of ['prodStats','prodQueue','prodGroup','wasteList','machineList','stockStats','smartTable','finMetrics','finMethods','finOrders','finExpenses','finRates','bookCostTable','v2Staff','backupTable','auditTable','auditBody','clientTable','v2TodayStats','v2Chart'])el(id).replaceChildren();for(let id of ['prodEdit','auditDialog'])if(el(id).open)el(id).close();resetClient()}
+ async function load(page){
+  const id=++loadId,rev=epoch;
+  if(!userRole)return;
+  if(page==='smartStock'){renderStock();return}
+  if(page==='production'){try{const d=await req('v2_production');if(id!==loadId||rev!==epoch||!d?.machines)return;production=d;renderProduction()}catch(e){showError(e)}return}
+  if(!isAdmin())return;
+  try{
+   if(page==='financeV2'){
+    const [from,to]=period();el('finFrom').value=from;el('finTo').value=to;
+    const [f,s]=await Promise.all([req('admin_v2_finance',{from,to}),req('admin_v2_settings')]);if(id!==loadId||rev!==epoch||!f?.costs||!s?.rates)return;finance=f;settings=s;renderFinance();renderRates();
+   }else if(page==='adminV2'){
+    const [s,b]=await Promise.all([req('admin_v2_settings'),req('admin_v2_backups')]);if(id!==loadId||rev!==epoch||!s?.rates||!Array.isArray(b))return;settings=s;renderStaff();renderBackups(b);await audit(true);
+   }else if(page==='subscriptions'){const d=await req('admin_v2_clients');if(id!==loadId||rev!==epoch||!Array.isArray(d))return;clients=d;renderClients()}
+  }catch(e){if(id===loadId&&rev===epoch)showError(e)}
+ }
+ function open(page){if(['production','smartStock','financeV2','adminV2','subscriptions'].includes(page))void load(page)}
+ function exportDraft(){
+  if(editingId)return alert('المسودة لطلب جديد فقط، لتجنب تكرار الطلب');
+  if(!orderTerm)return alert('اختار الترم');
+  const items=mergedDraft();if(!items?.length||items.some(i=>!i.name.trim()))return alert('أضف البنود أولاً');
+  if(!confirm('الملف يحتوي اسم العميل ورقمه. احفظه بمكان خاص. المسودة ليست طلبًا مسجلاً ولا إثبات دفع.'))return;
+  download({format:'elmohandes-order-draft-v1',term:orderTerm,customer:el('customer').value,phone:el('orderPhone').value,items},'ElMohandes-Draft-'+cairoDate()+'.json');
+ }
+ async function importDraft(input){
+  const file=input.files?.[0];input.value='';if(!file)return;
+  try{
+   if(file.size>1000000)throw Error('ملف المسودة كبير');
+   const a=JSON.parse(await file.text());
+   if(a.format!=='elmohandes-order-draft-v1'||![1,2].includes(a.term)||typeof a.customer!=='string'||typeof a.phone!=='string'||!Array.isArray(a.items)||!a.items.length||a.items.length>200)throw Error('مسودة غير صحيحة');
+   const items=a.items.map(i=>{
+    if(typeof i.name!=='string'||!i.name.trim()||i.name.length>300||!Number.isInteger(i.qty)||i.qty<1||i.qty>100000)throw Error('راجع بنود المسودة');
+    const b=books.find(b=>b.id===i.book_id&&Number(b.term)===a.term&&b.name===i.name);
+    return {book_id:b?.id||null,name:i.name,qty:i.qty,wire_binding:i.wire_binding===true,supplement:i.supplement===true};
+   });
+   if(!confirm('فتح المسودة كطلب جديد واستبدال البيانات الحالية؟ راجع الطلبات المسجلة قبل الحفظ لتجنب التكرار. المدفوع لن يُستورد.'))return;
+   newOrder();orderTerm=a.term;updateOrderTermUI();el('customer').value=a.customer;el('orderPhone').value=a.phone;lines=items;renderLines();
+   alert('تم فتح المسودة. راجع الأسعار والكميات وبيانات الدفع قبل تسجيل الطلب.');
+  }catch(e){showError(e)}
+ }
+ function printSalary(){
+  const html=el('attendanceSummary').innerHTML+el('attendanceTable').innerHTML;
+  const win=window.open('','_blank');if(!win)return alert('اسمح بفتح النوافذ للطباعة');
+  win.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>كشف حضور وخصومات</title><style>body{font:14px Tahoma;margin:24px;color:#223}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:8px}button,input,select{display:none}@media print{body{margin:0}}</style><h2>مطبعة المهندس - كشف الحضور والراتب</h2><p>'+esc(el('attendanceMonth').value)+'</p>'+html+'</html>');
+  win.document.close();win.focus();win.print();
+ }
+ function askMethod(){let a=prompt('طريقة الدفع: 1 كاش، 2 فودافون كاش، 3 إنستا باي، 4 أخرى، 0 غير مصنف','1');if(a===null)return null;a=PrintDesk.digits(a.trim());let v=({'1':'cash','2':'vodafone','3':'instapay','4':'other','0':'unknown'})[a];if(!v){alert('اختار رقم طريقة الدفع');return null}return v}
+ return {load,open,clear,renderDashboard,renderStock,renderQueue,editQueue,saveQueue,saveWaste,addMachine,openBook,openOrder,stockRows,financeSummary,saveRate,setBookCost,setOrderCost,renderCosts,expense,saveStaff,backup,audit,auditDetail,resetClient,editClient,saveClient,printSalary,askMethod,exportDraft,importDraft};
+})();
+
 initialLogin=(async()=>{
   const revision=authRevision;
   try{
@@ -3065,9 +3313,10 @@ function printInvoice(orderId){
 (function(){
  const render=window.show;
  window.show=function(id){
+   if(['financeV2','adminV2','subscriptions'].includes(id)&&!isAdmin())id='home';
    if(document.body.classList.contains('menu-open'))toggleMenu(false);
    const result=render(id);
-   document.body.dataset.view=id;
+   document.body.dataset.view=id;V2.open(id);
    document.querySelectorAll('nav [data-page]').forEach(button=>{
      const current=button.dataset.page===id;
      button.classList.toggle('active',current);
