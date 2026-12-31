@@ -732,7 +732,7 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
 
 <p class="muted">ترتيب الحساب: <b>المدفوع → قيمة الطلب → قيمة المُسلَّم → عليه الآن → له الآن</b>. عليه الآن يظهر بالأحمر لو العميل عليه مبلغ، وله الآن بالأخضر لو له رصيد. قيمة المُسلَّم تُحسب فقط من الكميات التي تم تسليمها.</p>
 <input type="search" aria-label="بحث في الطلبات" id="orderSearch" placeholder="ابحث برقم الطلب الأصلي أو اسم العميل أو الموبايل أو ت1-1" oninput="renderOrders()">
-<p id="ordersTermSerialHelp" class="muted" hidden>مسلسل الترم الأول للعرض فقط، ويشمل الطلبات المسلّمة وقيد التنفيذ. ابحث عنه بكتابة ت1-1 (للمسلسل 1). رقم الطلب الأصلي ثابت للفواتير والحسابات.</p><div id="ordersTable"></div></div></section>
+<p id="ordersTermSerialHelp" class="muted" hidden>الطلبات مرتبة من الأقدم للأحدث. مسلسل الترم الأول يشمل الطلبات المسلّمة وقيد التنفيذ (— للترم الثاني). ابحث عنه بكتابة ت1-1. رقم الطلب الأصلي ثابت للفواتير والحسابات.</p><div id="ordersTable"></div></div></section>
 
 <section id="inventory" class="page hidden"><div class="card"><h2>المخزن</h2>
 <div class="actions" id="termChoices">
@@ -791,7 +791,7 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
 <button type="button" id="completedTerm2" onclick="chooseOrderSection(2)">الترم الثاني</button>
 <button type="button" id="completedTerm0" onclick="chooseOrderSection(0)">الكل</button>
 </div>
-<p class="muted">الطلبات التي تم تسليم جميع الكتب والكميات المطلوبة فيها. يمكنك تعديل الطلب أو طباعة الفاتورة.</p><p id="completedTermSerialHelp" class="muted" hidden>نفس مسلسل الترم الأول في صفحة الطلبات، من الأقدم للأحدث، ورقم الطلب الأصلي محفوظ للفواتير والحسابات.</p><div id="completedTable"></div></div></section>
+<p class="muted">الطلبات التي تم تسليم جميع الكتب والكميات المطلوبة فيها. يمكنك تعديل الطلب أو طباعة الفاتورة.</p><p id="completedTermSerialHelp" class="muted" hidden>الطلبات من الأقدم للأحدث. نفس مسلسل الترم الأول في صفحة الطلبات (— للترم الثاني)، ورقم الطلب الأصلي محفوظ للفواتير والحسابات.</p><div id="completedTable"></div></div></section>
 <section id="customers" class="page hidden"><div class="card"><h2>العملاء</h2>
 <div class="actions order-terms" role="group" aria-label="تصفية العملاء حسب الترم">
 <button type="button" id="customersTerm1" onclick="chooseCustomerSection(1)">الترم الأول</button>
@@ -1008,11 +1008,11 @@ function sectionOrders(completed){
   button.textContent=(n?termName({term:n}):'الكل')+' ('+[list.length,current,list.length-current][n]+')';
  }
  const help=el(page+'TermSerialHelp');
- if(help)help.hidden=orderSection!==1;
+ if(help)help.hidden=orderSection===2;
  const search=el(completed?'completedSearch':'orderSearch');
- if(search)search.placeholder=orderSection===1?'بحث بالرقم الأصلي أو الاسم أو الموبايل؛ المسلسل: ت1-1':'ابحث برقم الطلب أو اسم العميل أو الموبايل';
+ if(search)search.placeholder=orderSection!==2?'بحث بالرقم الأصلي أو الاسم أو الموبايل؛ المسلسل: ت1-1':'ابحث برقم الطلب أو اسم العميل أو الموبايل';
  const selected=orderSection?list.filter(o=>Number(o.term||2)===orderSection):list;
- return orderSection===1?oldestOrders(selected):selected;
+ return oldestOrders(selected);
 }
 function browseOrders(completed,number=''){
  if(number!=='')orderSection=Number(orders.find(o=>String(o.order_no)===String(number))?.term||0);
@@ -2789,7 +2789,7 @@ function orderMatches(o,q,termNumbers=null){
 }
 function renderOrders(){
   const q=(el('orderSearch')?.value||'').toLowerCase();
-  const termNumbers=orderSection===1?termOneOrderNumbers():null;
+  const termNumbers=orderSection!==2?termOneOrderNumbers():null;
   const rows=sectionOrders(false).filter(o=>
     orderMatches(o,q.trim(),termNumbers)
   );
@@ -2837,7 +2837,7 @@ function renderOrders(){
       const credit=f.credit>0?'<span class="positive">'+money(f.credit)+'</span>':money(f.credit);
 
       return '<tr>'+
-        (termNumbers?'<td><bdi>'+termNumbers.get(o.id)+'</bdi></td>':'')+
+        (termNumbers?'<td><bdi>'+(termNumbers.get(o.id)??'—')+'</bdi></td>':'')+
         '<td>'+esc(o.order_no)+'</td>'+
         '<td>'+customerCell(o)+'</td>'+
         '<td>'+booksHtml+'</td>'+
@@ -2996,7 +2996,7 @@ function renderCompletedResults(){
   if(!target)return;
 
   const searchValue=(el('completedSearch')?.value||'').trim().toLowerCase();
-  const termNumbers=orderSection===1?termOneOrderNumbers():null;
+  const termNumbers=orderSection!==2?termOneOrderNumbers():null;
   const rows=sectionOrders(true).filter(o=>
     orderMatches(o,searchValue,termNumbers)
   );
@@ -3038,7 +3038,7 @@ function renderCompletedResults(){
         : '';
 
       return '<tr>'+
-        (termNumbers?'<td><bdi>'+termNumbers.get(o.id)+'</bdi></td>':'')+
+        (termNumbers?'<td><bdi>'+(termNumbers.get(o.id)??'—')+'</bdi></td>':'')+
         '<td>'+esc(o.order_no)+'</td>'+
         '<td>'+customerCell(o)+'</td>'+
         '<td>'+booksHtml+'</td>'+
