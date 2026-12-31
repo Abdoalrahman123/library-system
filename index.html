@@ -399,6 +399,7 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
 .v2-home-chart{display:grid;gap:8px;margin:8px 0}.v2-chart-row{display:grid;grid-template-columns:57px minmax(40px,1fr) 90px;gap:10px;align-items:center;font-size:12px}.v2-chart-track{height:15px;background:#eff4f9;border-radius:4px;overflow:hidden}.v2-chart-bar{height:100%;background:linear-gradient(90deg,#0b8b86,#1a67a0);border-radius:3px}.v2-flex{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.v2-actions{display:flex;flex-wrap:wrap;gap:8px}.v2-code{white-space:pre-wrap;overflow-wrap:anywhere;max-height:355px;overflow:auto;font-size:12px;direction:ltr;text-align:left;padding:10px;background:#f2f6fa;border-radius:10px}
 .v2-dialog{width:min(94vw,590px);border:1px solid #dce5f0;border-radius:16px;padding:20px}.v2-dialog::backdrop{background:#10325288}
 @media(max-width:600px){.v2-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.v2-stat{padding:12px}.v2-stat b{font-size:19px}.v2-head h2{font-size:21px}.v2-toolbar>*{flex:1}.v2-welcome{padding:15px}.v2-welcome h2{font-size:20px}}
+.provider-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px}.provider-header h3{margin:0 0 5px;font-size:18px}.provider-header p{margin:0}.provider-badge{background:#dff4e8;color:#13613a;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:800}.provider-card input,.provider-card select{width:100%}.provider-result{margin-top:15px;background:#effaf6;border:1px solid #abd9c7;border-radius:13px;padding:14px}.provider-result textarea{width:100%;font:14px Tajawal,Tahoma,sans-serif;border:1px solid #bedacb;border-radius:9px;padding:11px;resize:vertical}.provider-actions{display:flex;flex-wrap:wrap;gap:6px;min-width:245px}.provider-actions button{font-size:12px;padding:7px 10px}#providerTable td{vertical-align:middle}
 </style>
 </head>
 <body data-view="home">
@@ -588,7 +589,42 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
 <div class="card"><h3>النسخ الاحتياطية</h3><p class="muted">نسخة بيانات عمل داخل قاعدة البيانات عند أول استخدام في اليوم، لآخر 7 أيام استخدام بحد أقصى. النسخة بتشمل البيانات التشغيلية من غير كلمات السر أو الجلسات. نزّل نسخة واحتفظ بيها في مكان آمن. الاسترجاع يتم بعد المراجعة كي لا تتعارض أرقام الطلبات وحركة المخزن.</p><button onclick="submitOnce(this,()=>V2.backup(null))">تنزيل نسخة بيانات الآن</button><div id="backupTable"></div></div>
 <div class="card"><h3>سجل العمليات والمحذوفات</h3><p class="muted">من تاريخ تشغيل V2، تفاصيل قبل وبعد واسم الموظف. المحذوف محفوظ للسجل والاسترداد المدروس.</p><div class="actions"><select id="auditFilter" onchange="V2.audit(true)" style="max-width:240px"><option value="">كل العمليات</option><option value="orders">الطلبات</option><option value="order_items">النسخ</option><option value="payments">المدفوعات</option><option value="books">المخزن</option><option value="employee_deductions">الخصومات</option><option value="attendance_days">الحضور</option></select><button onclick="V2.audit(true)">تحديث</button><button class="gray" onclick="V2.audit(false)">أقدم 50 عملية</button></div><div id="auditTable" class="v2-scroll"></div></div>
 </section>
-<section id="subscriptions" class="page hidden admin-only"><div class="v2-head"><div><h2>اشتراكات المطابع</h2><p class="muted">إدارة العقود والتجديدات للمطابع التي لها نظام وقاعدة بيانات مستقلة.</p></div><button onclick="V2.load('subscriptions')">تحديث</button></div><div class="card"><p class="muted">السجل إداري ولا ينشئ حساب مطبعة جديدة أو يوقّف الوصول آليًا. لكل مطبعة نسخة مستقلة قبل تفعيلها، ولا تشاركها تسجيل الدخول الخاص بمطبعة المهندس.</p><input type="hidden" id="subId"><div class="grid"><label>اسم المطبعة<input id="subName" maxlength="100"></label><label>التواصل<input id="subContact" maxlength="120"></label><label>رابط النظام المستقل<input id="subSite" type="url"></label><label>قيمة الاشتراك<input id="subFee" type="number" min="0" step="0.01"></label><label>المدة<select id="subPeriod"><option value="month">شهري</option></select></label><label>انتهاء الاشتراك<input id="subExpires" type="date"></label><label>ملاحظات<input id="subNotes" maxlength="400"></label></div><div class="actions"><button onclick="submitOnce(this,V2.saveClient)">حفظ الاشتراك</button><button class="gray" onclick="V2.resetClient()">إضافة جديد</button></div><div id="clientTable" class="v2-scroll"></div></div></section>
+<section id="subscriptions" class="page hidden admin-only"><div class="v2-head"><div><h2>إدارة المطابع والاشتراكات</h2><p class="muted">أنشئ نظام مطبعة خاص بها، وادِر فترة التجربة والاشتراك من هنا.</p></div></div><div class="card provider-card">
+ <div class="provider-header"><div><h3>إنشاء مطبعة جديدة</h3><p class="muted">اكتب بيانات المطبعة وحدد مدة التجربة وطريقة التسعير. سيتم إنشاء قاعدة بيانات فارغة وحساب مدير مستقل ورابط خاص بها.</p></div><span class="provider-badge">إنشاء تلقائي</span></div>
+ <form id="providerForm" onsubmit="Provider.create(event)">
+  <div class="grid">
+   <div class="field"><label for="providerName">اسم المطبعة *</label><input id="providerName" required maxlength="90" placeholder="مثال: أبو يوسف"></div>
+   <div class="field"><label for="providerEmail">إيميل المدير (اختياري)</label><input id="providerEmail" type="email" maxlength="254" placeholder="سيتم توليد إيميل مؤقت إذا تركته فارغًا"></div>
+   <div class="field"><label for="providerDays">مدة التجربة بالأيام *</label><input id="providerDays" type="number" min="1" max="90" step="1" value="7" required></div>
+   <div class="field"><label for="providerPricing">طريقة تسعير المذكرات *</label><select id="providerPricing" onchange="Provider.mode()"><option value="custom">سعر منفصل لكل صنف</option><option value="uniform">سعر موحد حسب المرحلة</option></select></div>
+  </div>
+  <div class="grid" id="providerUniform" hidden>
+   <div class="field"><label for="providerPrimary">سعر بيع ابتدائي (ج) *</label><input id="providerPrimary" type="number" min=".01" step=".01"></div>
+   <div class="field"><label for="providerPrep">سعر بيع إعدادي (ج) *</label><input id="providerPrep" type="number" min=".01" step=".01"></div>
+  </div>
+  <div class="grid">
+   <div class="field"><label for="providerWire">السلك لكل نسخة (اختياري)</label><input id="providerWire" type="number" min="0" step=".01" placeholder="يحدده المدير لاحقًا"></div>
+   <div class="field"><label for="providerSupp">الملحق لكل نسخة (اختياري)</label><input id="providerSupp" type="number" min="0" step=".01" placeholder="يحدده المدير لاحقًا"></div>
+   <div class="field"><label for="providerFee">سعر الاشتراك الشهري (اختياري)</label><input id="providerFee" type="number" min="0" step=".01" placeholder="حدده وقت التجديد"></div>
+  </div>
+  <p class="muted">التجربة مجانية. سعر الاشتراك للتسجيل فقط، ولا يتم تحصيل أموال إلكترونيًا. مدير المطبعة يحدد أسعار طباعة الملفات من حسابه.</p>
+  <div class="actions"><button type="submit" id="providerCreateBtn" class="green">＋ إنشاء المطبعة والحساب</button><button type="button" class="gray" onclick="Provider.resetForm()">تفريغ النموذج</button></div>
+ </form>
+ <p id="providerStatus" role="status" aria-live="polite"></p>
+ <div id="providerResult" class="provider-result" hidden>
+  <h3>بيانات الدخول المؤقتة</h3>
+  <p class="muted">انسخ البيانات الآن وأرسلها للمدير على الخاص. كلمة المرور ستظهر مرة واحدة، ويغيّرها المدير عند أول دخول.</p>
+  <textarea id="providerCredentials" readonly rows="5" aria-label="رابط وحساب المدير الجديد"></textarea>
+  <div class="actions"><button onclick="Provider.copyCredentials()">نسخ بيانات الدخول</button><a id="providerOpenLink" target="_blank" rel="noopener" class="btn">فتح النظام الجديد</a><button type="button" class="gray" onclick="Provider.hideCredentials()">إخفاء البيانات</button></div>
+ </div>
+</div>
+<div class="card">
+ <div class="provider-header"><div><h3>المطابع المنشأة من هنا</h3><p class="muted" id="providerLimit">جارٍ تحميل المطابع…</p></div><button type="button" onclick="Provider.load()" class="gray">تحديث</button></div>
+ <div class="v2-scroll" id="providerTable"></div>
+ <p class="muted">وقف النسخة أو انتهاء اشتراكها يمنع الدخول بدون حذف الطلبات والمخزون. النسخ الجديدة تشارك موارد مشروع الاستضافة التجريبي، وكل واحدة لها قاعدة بيانات مستقلة. رسائل واتساب من حساب المطبعة بالإرسال اليدوي.</p>
+ <p class="muted">نسخة أبو يوسف القديمة مستقلة عن الإنشاء التلقائي. <a href="./abu-youssef/" target="_blank" rel="noopener">افتح رابطها السابق</a>.</p>
+</div>
+<div class="v2-head"><div><h3>سجل الاشتراكات اليدوي</h3><p class="muted">السجل السابق للمطابع التي جرى تجهيزها يدويًا.</p></div><button onclick="V2.load('subscriptions')">تحديث السجل</button></div><div class="card"><p class="muted">هذا الجزء للسجل اليدوي القديم، ولا ينشئ حساب مطبعة جديدة؛ استخدم نموذج الإنشاء أعلاه. لكل مطبعة نسخة مستقلة قبل تفعيلها، ولا تشاركها تسجيل الدخول الخاص بمطبعة المهندس.</p><input type="hidden" id="subId"><div class="grid"><label>اسم المطبعة<input id="subName" maxlength="100"></label><label>التواصل<input id="subContact" maxlength="120"></label><label>رابط النظام المستقل<input id="subSite" type="url"></label><label>قيمة الاشتراك<input id="subFee" type="number" min="0" step="0.01"></label><label>المدة<select id="subPeriod"><option value="month">شهري</option></select></label><label>انتهاء الاشتراك<input id="subExpires" type="date"></label><label>ملاحظات<input id="subNotes" maxlength="400"></label></div><div class="actions"><button onclick="submitOnce(this,V2.saveClient)">حفظ الاشتراك</button><button class="gray" onclick="V2.resetClient()">إضافة جديد</button></div><div id="clientTable" class="v2-scroll"></div></div></section>
 
 <dialog id="prodEdit" class="v2-dialog"><h2 id="prodEditTitle">تحديد الإنتاج</h2><input id="prodEditId" type="hidden"><div class="grid"><label>الأولوية<select id="prodEditPriority"><option value="0">عادي</option><option value="1">مهم</option><option value="2">عاجل</option></select></label><label>الماكينة<select id="prodEditMachine"></select></label><label>الموعد<input id="prodEditDue" type="date"></label></div><div class="actions"><button onclick="submitOnce(this,V2.saveQueue)">حفظ</button><button class="gray" onclick="el('prodEdit').close()">إلغاء</button></div></dialog>
 <dialog id="auditDialog" class="v2-dialog"><h2>تفاصيل العملية</h2><pre id="auditBody" class="v2-code"></pre><button class="gray" onclick="el('auditDialog').close()">إغلاق</button></dialog>
@@ -1985,7 +2021,7 @@ db.auth.onAuthStateChange((evt)=>{
     manualRows=[];resetCharge();clearInventoryForm();activeTerm=2;orderSection=0;
     authRevision++;
     lastRevision=null;
-    V2.clear();PrintDesk.signOut();Catalog.reset(true);el('orderPhone').value='';el('stationCode').value='';el('stationState').textContent='';
+    Provider.clear();V2.clear();PrintDesk.signOut();Catalog.reset(true);el('orderPhone').value='';el('stationCode').value='';el('stationState').textContent='';
     books=[];orders=[];withdrawals=[];userRole=null;applyRole();
     activityRequest++;attendanceRequest++;activityMonth='';activityPeople=[];managerPermissionContext='';
     for(const id of ['activityOwner','orderActivityTable','orderActivitySummary','attendanceSummary','attendanceTable','attendanceEmployee','deductionEmployee','employeeDeductionsTable','employeeAttendanceActions','permissionIntervalSelect'])el(id).replaceChildren();
@@ -3216,6 +3252,97 @@ const V2=(()=>{
  return {load,open,clear,renderDashboard,renderStock,renderQueue,editQueue,saveQueue,saveWaste,addMachine,openBook,openOrder,stockRows,financeSummary,saveRate,setBookCost,setOrderCost,renderCosts,expense,saveStaff,backup,audit,auditDetail,resetClient,editClient,saveClient,printSalary,askMethod,exportDraft,importDraft};
 })();
 
+const Provider=(()=>{
+ const API='https://br-hidden-hall-bhzx05ic-hub.compute.c-10.eu-central-1.aws.neon.tech/';
+ let tenants=[],pendingId=null,creating=false,requestVersion=0;
+ const fields=['providerName','providerEmail','providerDays','providerPricing','providerPrimary','providerPrep','providerWire','providerSupp','providerFee'];
+ function status(msg,ok=false){const box=el('providerStatus');box.textContent=msg;box.className=ok?'ok':msg?'warn':''}
+ function mode(){const uniform=el('providerPricing').value==='uniform';el('providerUniform').hidden=!uniform;for(let id of ['providerPrimary','providerPrep'])el(id).required=uniform}
+ function hideCredentials(){el('providerCredentials').value='';el('providerOpenLink').removeAttribute?.('href');el('providerResult').hidden=true}
+ function clear(){requestVersion++;tenants=[];pendingId=null;creating=false;hideCredentials();el('providerTable').replaceChildren();el('providerLimit').textContent='';el('providerStatus').textContent='';el('providerCreateBtn').disabled=false;for(let id of fields)el(id).value='';el('providerDays').value='7';el('providerPricing').value='custom';mode()}
+ async function req(op,a={}){
+   if(!isAdmin())throw Error('هذه الشاشة لحساب المدير الأساسي فقط');
+   const revision=authRevision,{data,error}=await db.auth.getSession();if(error)throw error;
+   const sid=data?.session?.access_token;if(!sid)throw Error('سجّل الدخول من جديد');
+   const res=await fetch(API,{method:'POST',redirect:'error',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,a,sid})});
+   const v=await res.json();
+   if(revision!==authRevision||!isAdmin())throw Error('الجلسة اتغيرت');
+   if(!res.ok)throw Object.assign(Error(v.error||'تعذر تنفيذ الطلب'),{code:v.code});
+   return v.data;
+ }
+ function date(v){return new Date(v).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',dateStyle:'medium',timeStyle:'short'})}
+ function statusText(r){if(r.status==='failed')return ['فشل الإنشاء','warn'];if(r.status==='provisioning')return ['قيد الإنشاء','warn'];if(r.status==='paused')return ['موقوفة','warn'];if(Date.parse(r.expires_at)<=Date.now())return ['منتهية','warn'];return ['نشطة','ok']}
+ function btn(r,label,action,cls='gray'){return '<button type="button" class="'+cls+'" data-slug="'+esc(r.slug)+'" onclick="Provider.'+action+'(this.dataset.slug,this)">'+esc(label)+'</button>'}
+ function render(){
+  el('providerTable').innerHTML=tenants.length?'<table><thead><tr><th>المطبعة</th><th>المدير</th><th>التسعير</th><th>الاشتراك</th><th>انتهاء الوصول</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>'+tenants.map(r=>{
+   const [label,cls]=statusText(r),ready=['active','paused'].includes(r.status);
+   const action=ready?'<div class="provider-actions">'+btn(r,'نسخ الرابط','copyLink')+btn(r,'تمديد','extend')+btn(r,'تجديد شهر','renew','green')+btn(r,r.status==='paused'?'تشغيل':'إيقاف','toggle')+btn(r,'كلمة مرور جديدة','resetPassword')+'</div>':'—';
+   return '<tr><td><b>'+esc(r.name)+'</b>'+(ready?'<br><a href="'+esc(r.link)+'" rel="noopener" target="_blank">فتح النظام</a>':'')+'</td><td><bdi>'+esc(r.admin_email)+'</bdi></td><td>'+(r.pricing_mode==='uniform'?'موحّد':'كل صنف')+'</td><td>'+(r.subscription_kind==='monthly'?'شهري':'تجربة '+r.trial_days+' أيام')+'<br><small>'+(r.monthly_fee==null?'السعر غير محدد':money(r.monthly_fee)+' ج / شهر')+'</small></td><td>'+esc(date(r.expires_at))+'</td><td><span class="'+cls+'">'+label+'</span></td><td>'+action+'</td></tr>'
+  }).join('')+'</tbody></table>':'<p class="muted">لسه مفيش مطابع منشأة من الشاشة. املأ النموذج أولًا.</p>';
+ }
+ async function load(){
+  if(!isAdmin())return;
+  const v=++requestVersion;
+  try{
+   const data=await req('provider_list');
+   if(v!==requestVersion||!isAdmin())return;
+   tenants=data.tenants||[];el('providerLimit').textContent=tenants.length+' مطبعة / '+data.limit+' في بيئة التشغيل الحالية';render();
+  }catch(e){if(v===requestVersion&&isAdmin()){el('providerLimit').textContent='تعذر تحميل قائمة المطابع';status(e.message||'تعذر الاتصال')}}
+ }
+ function creds(r){
+   const msg=['نظام '+r.name,'الرابط: '+r.link,'الإيميل: '+r.admin_email,'كلمة المرور المؤقتة: '+r.temporary_password,'متاح حتى: '+date(r.expires_at),'غيّر كلمة المرور عند أول تسجيل دخول.'].join('\n');
+   el('providerCredentials').value=msg;el('providerOpenLink').href=r.link;el('providerResult').hidden=false;
+   el('providerResult').scrollIntoView?.({block:'nearest',behavior:'smooth'});
+ }
+ async function copy(text){try{await navigator.clipboard.writeText(text);status('تم النسخ',true)}catch{prompt('انسخ النص:',text)}}
+ function copyCredentials(){const v=el('providerCredentials').value;if(v)void copy(v)}
+ function selected(slug){return tenants.find(t=>t.slug===slug)}
+ function copyLink(slug){const r=selected(slug);if(r)void copy(r.link)}
+ function resetForm(){
+  if(creating)return;
+  if(pendingId&&!confirm('لو بدأت عملية إنشاء وتعذر تأكيدها راجع القائمة أولًا. تفريغ النموذج وبدء نسخة جديدة؟'))return;
+  pendingId=null;for(let id of fields)el(id).value='';el('providerDays').value='7';el('providerPricing').value='custom';mode();hideCredentials();status('');
+ }
+ async function create(ev){
+  ev.preventDefault();if(!isAdmin()||creating)return;
+  const btn=el('providerCreateBtn');
+  if(!el('providerForm').checkValidity()){el('providerForm').reportValidity?.();return}
+  const name=el('providerName').value.trim();if(!name)return status('اكتب اسم المطبعة');
+  const modeName=el('providerPricing').value;
+  const optional=id=>el(id).value===''?null:Number(el(id).value);
+  if(!pendingId)pendingId=crypto.randomUUID();
+  const payload={request_id:pendingId,name,admin_email:el('providerEmail').value.trim(),trial_days:Number(el('providerDays').value),pricing_mode:modeName,primary_price:optional('providerPrimary'),prep_price:optional('providerPrep'),wire_price:optional('providerWire'),supplement_price:optional('providerSupp'),monthly_fee:optional('providerFee')};
+  creating=true;btn.disabled=true;hideCredentials();status('جارٍ إنشاء قاعدة البيانات وحساب المدير… سيستغرق قليلًا.');
+  const revision=authRevision;
+  try{
+   const r=await req('provider_create',payload);
+   if(revision!==authRevision||!isAdmin())return;
+   creds(r);pendingId=null;status('اتعملت المطبعة بنجاح.',true);await load();
+  }catch(e){
+   if(revision!==authRevision||!isAdmin())return;
+   status(e.message||'تعذر الإنشاء. راجع قائمة المطابع قبل إعادة المحاولة.');
+   if(e.code==='input'||e.code==='limit'||e.code==='duplicate'||e.code==='provision_failed')pendingId=null;
+   await load();
+  }finally{if(revision===authRevision){creating=false;btn.disabled=false}}
+ }
+ async function action(slug,button,op,a={}){
+  if(!isAdmin()||button?.disabled)return;
+  if(button)button.disabled=true;const revision=authRevision;
+  try{
+   const r=await req(op,{slug,...a});
+   if(revision!==authRevision||!isAdmin())return;
+   if(r.temporary_password)creds(r);
+   status('تم التحديث بنجاح',true);await load();
+  }catch(e){if(revision===authRevision&&isAdmin())status(e.message)}
+  finally{if(button)button.disabled=false}
+ }
+ function extend(slug,b){const r=selected(slug);if(!r)return;const v=prompt('مدّ النسخة كام يوم من تاريخ انتهاء الوصول أو من اليوم إذا كانت منتهية؟','7');if(v===null)return;let n=Number(v);if(!Number.isInteger(n)||n<1||n>90)return status('اكتب عدد أيام من 1 إلى 90');if(confirm('تمديد '+r.name+' لمدة '+n+' يوم؟'))void action(slug,b,'provider_extend',{days:n})}
+ function renew(slug,b){const r=selected(slug);if(!r)return;const v=prompt('الاشتراك الشهري بالجنيه (اتركه فارغًا لو لسه هتحدد السعر). ده تسجيل إداري، مش تحصيل مبلغ.',r.monthly_fee??'');if(v===null)return;const fee=v.trim()===''?null:Number(v);if(fee!==null&&(!Number.isFinite(fee)||fee<0||Math.round(fee*100)/100!==fee))return status('راجع مبلغ الاشتراك');if(confirm('تجديد '+r.name+' شهر واحد من انتهاء المدة أو من اليوم إذا كانت منتهية؟'))void action(slug,b,'provider_renew',{monthly_fee:fee})}
+ function toggle(slug,b){const r=selected(slug);if(!r)return;const paused=r.status==='paused';if(confirm((paused?'إعادة فتح ':'إيقاف الدخول إلى ')+r.name+'؟ البيانات هتفضل محفوظة.'))void action(slug,b,paused?'provider_resume':'provider_pause')}
+ function resetPassword(slug,b){const r=selected(slug);if(!r)return;if(confirm('إنشاء كلمة مرور مؤقتة للمدير في '+r.name+'؟ كلمة المرور الحالية وجلسات المدير هتتوقف.'))void action(slug,b,'provider_reset')}
+ return {mode,hideCredentials,clear,load,copyCredentials,copyLink,resetForm,create,extend,renew,toggle,resetPassword};
+})();
+
 initialLogin=(async()=>{
   const revision=authRevision;
   try{
@@ -3316,7 +3443,7 @@ function printInvoice(orderId){
    if(['financeV2','adminV2','subscriptions'].includes(id)&&!isAdmin())id='home';
    if(document.body.classList.contains('menu-open'))toggleMenu(false);
    const result=render(id);
-   document.body.dataset.view=id;V2.open(id);
+   document.body.dataset.view=id;V2.open(id);if(id==='subscriptions'&&isAdmin())void Provider.load();
    document.querySelectorAll('nav [data-page]').forEach(button=>{
      const current=button.dataset.page===id;
      button.classList.toggle('active',current);
