@@ -383,6 +383,7 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
 .copy-options input[type=checkbox]{width:17px;height:17px;min-height:0;margin:0;accent-color:#0d408c}
 .copy-options label:has(:checked){color:#11438b;background:#eef5ff;border-color:#6b9de4}
 .copy-options label:has(:disabled){opacity:.68}
+.copy-options .line-supplement{min-width:145px;width:auto;max-width:100%;min-height:32px;padding:3px 6px;font-size:13px;border:1px solid #cbd8e8;border-radius:8px}
 
 /* V2 management pages */
 .v2-head{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:0 0 16px;flex-wrap:wrap}
@@ -731,8 +732,8 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
 </div>
 
 <p class="muted">ترتيب الحساب: <b>المدفوع → قيمة الطلب → قيمة المُسلَّم → عليه الآن → له الآن</b>. عليه الآن يظهر بالأحمر لو العميل عليه مبلغ، وله الآن بالأخضر لو له رصيد. قيمة المُسلَّم تُحسب فقط من الكميات التي تم تسليمها.</p>
-<input type="search" aria-label="بحث في الطلبات" id="orderSearch" placeholder="ابحث برقم الطلب الأصلي أو اسم العميل أو الموبايل أو ت1-1" oninput="renderOrders()">
-<p id="ordersTermSerialHelp" class="muted" hidden>الطلبات مرتبة من الأقدم للأحدث. مسلسل الترم الأول يشمل الطلبات المسلّمة وقيد التنفيذ (— للترم الثاني). ابحث عنه بكتابة ت1-1. رقم الطلب الأصلي ثابت للفواتير والحسابات.</p><div id="ordersTable"></div></div></section>
+<input type="search" aria-label="بحث في الطلبات" id="orderSearch" placeholder="ابحث بالاسم أو الموبايل أو ت1-1 أو ت2-1" oninput="renderOrders()">
+<p id="ordersTermSerialHelp" class="muted" hidden>كل ترم له ترقيم مستقل من ١، من الأقدم للأحدث، ويشمل المسلّم وقيد التنفيذ. ابحث بـ ت1-1 أو ت2-1. ابحث بالمرجع الأصلي بكتابة # ثم الرقم.</p><div id="ordersTable"></div></div></section>
 
 <section id="inventory" class="page hidden"><div class="card"><h2>المخزن</h2>
 <div class="actions" id="termChoices">
@@ -791,7 +792,7 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
 <button type="button" id="completedTerm2" onclick="chooseOrderSection(2)">الترم الثاني</button>
 <button type="button" id="completedTerm0" onclick="chooseOrderSection(0)">الكل</button>
 </div>
-<p class="muted">الطلبات التي تم تسليم جميع الكتب والكميات المطلوبة فيها. يمكنك تعديل الطلب أو طباعة الفاتورة.</p><p id="completedTermSerialHelp" class="muted" hidden>الطلبات من الأقدم للأحدث. نفس مسلسل الترم الأول في صفحة الطلبات (— للترم الثاني)، ورقم الطلب الأصلي محفوظ للفواتير والحسابات.</p><div id="completedTable"></div></div></section>
+<p class="muted">الطلبات التي تم تسليم جميع الكتب والكميات المطلوبة فيها. يمكنك تعديل الطلب أو طباعة الفاتورة.</p><p id="completedTermSerialHelp" class="muted" hidden>الترقيم هو نفسه في صفحة الطلبات، مستقل لكل ترم ويشمل المسلّم وقيد التنفيذ.</p><div id="completedTable"></div></div></section>
 <section id="customers" class="page hidden"><div class="card"><h2>العملاء</h2>
 <div class="actions order-terms" role="group" aria-label="تصفية العملاء حسب الترم">
 <button type="button" id="customersTerm1" onclick="chooseCustomerSection(1)">الترم الأول</button>
@@ -984,8 +985,13 @@ function oldestOrders(list){
   return dateDifference||(Number(a.order_no)||0)-(Number(b.order_no)||0)||String(a.id).localeCompare(String(b.id));
  });
 }
-function termOneOrderNumbers(){
- return new Map(oldestOrders(orders.filter(o=>Number(o.term)===1)).map((o,i)=>[o.id,i+1]));
+function termOrderNumbers(term){
+ return new Map(oldestOrders(orders.filter(o=>Number(o.term||2)===term)).map((o,i)=>[o.id,i+1]));
+}
+function termSerials(){return new Map([...termOrderNumbers(1),...termOrderNumbers(2)])}
+function termSerialCell(o,numbers){
+ const n=numbers.get(o.id)??'—';
+ return '<td title="الرقم الأصلي #'+esc(o.order_no)+'"><bdi><b>'+(orderSection===0?'ت'+Number(o.term||2)+'-':'')+n+'</b></bdi></td>';
 }
 function chooseCustomerSection(n){
  if(![0,1,2].includes(n))return;
@@ -1008,9 +1014,9 @@ function sectionOrders(completed){
   button.textContent=(n?termName({term:n}):'الكل')+' ('+[list.length,current,list.length-current][n]+')';
  }
  const help=el(page+'TermSerialHelp');
- if(help)help.hidden=orderSection===2;
+ if(help)help.hidden=false;
  const search=el(completed?'completedSearch':'orderSearch');
- if(search)search.placeholder=orderSection!==2?'بحث بالرقم الأصلي أو الاسم أو الموبايل؛ المسلسل: ت1-1':'ابحث برقم الطلب أو اسم العميل أو الموبايل';
+ if(search)search.placeholder='بحث بالاسم أو الموبايل أو رقم الترم (مثال: '+(orderSection===2?'ت2-1':orderSection===1?'ت1-1':'ت1-1 أو ت2-1')+')';
  const selected=orderSection?list.filter(o=>Number(o.term||2)===orderSection):list;
  return oldestOrders(selected);
 }
@@ -1143,7 +1149,7 @@ const PrintDesk=(()=>{
     s.range?'صفحات '+s.range:'كل الصفحات ('+s.pages+')',money(s.rate)+' ج '+basisName(s.basis)].join(' · ');
  }
  function name(item){
-  return item.print_spec?item.print_spec.label+' — '+describe(item.print_spec):item.books?.name?item.books.name+(item.wire_binding?' + سلك':'')+(item.supplement?' + ملحق':'')+(item.books.term?' · '+termName(item.books):''):'';
+  return item.print_spec?item.print_spec.label+' — '+describe(item.print_spec):item.books?.name?item.books.name+(item.wire_binding?' + سلك':'')+(item.supplement_large?' + ملحق كبير':item.supplement?' + ملحق':'')+(item.books.term?' · '+termName(item.books):''):'';
  }
  function status(message='',error=false){
   el('jobStatus').textContent=message;
@@ -1934,7 +1940,7 @@ async function fetchAll(make){
   return [...seen.values()];
 }
 async function loadBooks(){books=await fetchAll(()=>db.from('books').select('*',{count:'exact'}).order('name').order('id'))}
-async function loadOrders(){orders=await fetchAll(()=>db.from('orders').select('id,order_no,term,customer_name,customer_phone,ready_at,pickup_state,pickup_started_at,machine_id,priority,production_due,paid,balance_returned_amount,balance_returned_at,notes,created_at,updated_at,order_items(id,book_id,wire_binding,supplement,print_spec,quantity,unit_price,allocated,missing,printed_qty,delivered_qty,created_at,books(id,name,stock,price,term))',{count:'exact'}).order('order_no',{ascending:false}).order('id').order('created_at',{referencedTable:'order_items',ascending:true}))}
+async function loadOrders(){orders=await fetchAll(()=>db.from('orders').select('id,order_no,term,customer_name,customer_phone,ready_at,pickup_state,pickup_started_at,machine_id,priority,production_due,paid,balance_returned_amount,balance_returned_at,notes,created_at,updated_at,order_items(id,book_id,wire_binding,supplement,supplement_large,print_spec,quantity,unit_price,allocated,missing,printed_qty,delivered_qty,created_at,books(id,name,stock,price,term))',{count:'exact'}).order('order_no',{ascending:false}).order('id').order('created_at',{referencedTable:'order_items',ascending:true}))}
 async function loadWithdrawals(){withdrawals=await fetchAll(()=>db.from('withdrawals').select('id,amount,purpose,withdrawn_by,created_at,expense_kind',{count:'exact'}).order('created_at',{ascending:false}).order('id'))}
 function paidTotal(){return orders.reduce((s,o)=>s+(Number(o.paid)||0),0)}
 function withdrawnTotal(){return withdrawals.reduce((s,w)=>s+(Number(w.amount)||0),0)}
@@ -2370,7 +2376,9 @@ function previewStockPrice(){
  const fixed=schoolPrice(el('stockLabel').value);
  el('stockRate').textContent=fixed==null?'':'سعر البيع في المخزن '+fixed+' ج للنسخة';
 }
-function extraCost(l){return (l.wire_binding?15:0)+(l.supplement?20:0)}
+function supplementMode(l){return l.supplement_large?'large':l.supplement?'standard':'none'}
+function setSupplement(l,mode){l.supplement=mode==='standard'||mode==='large';l.supplement_large=mode==='large'}
+function extraCost(l){return (l.wire_binding?15:0)+(l.supplement_large?30:l.supplement?20:0)}
 function bookForLine(l){
   const pool=orderBookPool();
   const book=l.book_id?pool.find(b=>b.id===l.book_id):findBook(l.name,pool);
@@ -2403,7 +2411,7 @@ function lineBook(i,v){
     if(locked)wire.checked=lines[i].wire_binding=locked.wire_binding;
     const supplement=row.querySelector('.line-supplement');
     supplement.disabled=!!locked||isSupplement(match?.name||v);
-    if(locked||supplement.disabled)supplement.checked=lines[i].supplement=!!locked?.supplement;
+    if(locked||supplement.disabled){setSupplement(lines[i],locked?supplementMode(locked):'none');supplement.value=supplementMode(lines[i]);}
     const price=Number(bookForLine(lines[i])?.price||0);
     const status=lineStatus(lines[i],match);
     row.querySelector('.line-price').textContent=money(price);
@@ -2487,8 +2495,8 @@ function renderLines(){
 
   lines.forEach((l,i)=>{
     const locked=deliveredItem(l.book_id);
-    if(locked){l.wire_binding=locked.wire_binding;l.supplement=!!locked.supplement}
-    else if(isSupplement(l.name))l.supplement=false;
+    if(locked){l.wire_binding=locked.wire_binding;setSupplement(l,supplementMode(locked))}
+    else if(isSupplement(l.name))setSupplement(l,'none');
     const b=bookForLine(l);
     const qty=Math.max(1,parseInt(l.qty,10)||1);
     l.qty=qty;
@@ -2511,12 +2519,13 @@ function renderLines(){
       '<td><span class="line-price">'+money(price)+'</span>'+
       '<div class="copy-options"><label>'+
       '<input type="checkbox" class="line-wire" style="width:17px;height:17px;margin:0;min-height:0" '+(l.wire_binding?'checked ':'')+(!orderTerm||locked?'disabled':'')+'> سلك (+١٥ ج)</label>'+
-      '<label><input type="checkbox" class="line-supplement" '+(l.supplement?'checked ':'')+(!orderTerm||locked||isSupplement(l.name)?'disabled':'')+'> ملحق (+٢٠ ج)</label></div></td>'+
+      '<select aria-label="نوع الملحق" class="line-supplement" '+(!orderTerm||locked||isSupplement(l.name)?'disabled':'')+'><option value="none" '+(supplementMode(l)==='none'?'selected':'')+'>بدون ملحق</option><option value="standard" '+(supplementMode(l)==='standard'?'selected':'')+'>ملحق عادي (+٢٠ ج)</option><option value="large" '+(supplementMode(l)==='large'?'selected':'')+'>ملحق كبير (+٣٠ ج)</option></select></div></td>'+
       '<td class="line-total">'+money(price*qty)+'</td>'+
       '<td class="line-status">'+status+'</td>'+
       '<td>'+(protectedLine(i)?'—':'<button class="red" type="button" onclick="removeLine('+i+')">'+(isAdmin()?'حذف':'إلغاء السطر')+'</button>')+'</td>';
-    for(const [selector,field] of [['.line-wire','wire_binding'],['.line-supplement','supplement']])tr.querySelector(selector).addEventListener('change',e=>{
-      l[field]=e.target.checked;
+    for(const selector of ['.line-wire','.line-supplement'])tr.querySelector(selector).addEventListener('change',e=>{
+      if(selector==='.line-wire')l.wire_binding=e.target.checked;
+      else setSupplement(l,e.target.value);
       const price=bookForLine(l)?.price||0;
       tr.querySelector('.line-price').textContent=money(price);
       tr.querySelector('.line-total').textContent=money(price*l.qty);
@@ -2573,7 +2582,8 @@ function readVisibleOrderLines(){
     name:(row.querySelector('.line-book-input')?.value||'').trim(),
     qty:Math.max(1,parseInt(row.querySelector('.line-qty-input')?.value,10)||1),
     wire_binding:!!row.querySelector('.line-wire').checked,
-    supplement:!!row.querySelector('.line-supplement').checked,
+    supplement:['standard','large'].includes(row.querySelector('.line-supplement').value),
+    supplement_large:row.querySelector('.line-supplement').value==='large',
     book_id:lines[i]?.book_id||null
   })).filter(x=>x.name);
 }
@@ -2591,12 +2601,12 @@ function mergedDraft(){
     const b=l.book_id?pool.find(x=>x.id===l.book_id):findBook(name,pool);
     const key=b?('id:'+b.id):('name:'+(searchNormalize(name)||name.toLowerCase()));
 
-    if(map.has(key)&&(map.get(key).wire_binding!==l.wire_binding||map.get(key).supplement!==l.supplement)){
+    if(map.has(key)&&(map.get(key).wire_binding!==l.wire_binding||supplementMode(map.get(key))!==supplementMode(l))){
       alert('اختار نفس حالة السلك والملحق لكل نسخ كتاب «'+name+'» في الطلب.');
       return null;
     }
     if(map.has(key))map.get(key).qty+=qty;
-    else map.set(key,{wire_binding:l.wire_binding,supplement:l.supplement,book_id:b?.id||null,name:b?.name||name,qty});
+    else map.set(key,{wire_binding:l.wire_binding,supplement:l.supplement,supplement_large:l.supplement_large,book_id:b?.id||null,name:b?.name||name,qty});
   }
 
   return [...map.values()];
@@ -2646,7 +2656,7 @@ async function saveOrder(){
       reserve:!item.book_id,
       book_id:item.book_id||null,
       term:orderTerm,
-      wire_binding:item.wire_binding,supplement:item.supplement,
+      wire_binding:item.wire_binding,supplement:item.supplement,supplement_large:item.supplement_large,
       name:String(item.name||'').trim(),
       quantity:Math.max(1,parseInt(item.qty,10)||1)
     }));
@@ -2675,7 +2685,7 @@ async function saveOrder(){
   }finally{el('saveBtn').disabled=false}
 }
 
-function editOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;if(o.order_items?.some(i=>i.print_spec))return PrintDesk.edit(o);editingId=id;orderTerm=Number(o.term||2);updateOrderTermUI();el('orderTitle').textContent='تعديل الطلب #'+o.order_no;el('saveBtn').textContent='حفظ التعديل';el('customer').value=o.customer_name||'';el('paid').value=o.paid||0;el('orderMethod').value='unknown';el('orderPhone').value=displayMobile(o.customer_phone);el('orderNo').value=o.order_no;lines=(o.order_items||[]).map(i=>({originalId:i.book_id,supplement:!!i.supplement,wire_binding:!!i.wire_binding,book_id:i.book_id,name:i.books?.name||'',qty:Math.max(1,parseInt(i.quantity,10)||1)}));if(!lines.length)lines=[{book_id:null,name:'',qty:1}];renderLines();show('newOrder')}
+function editOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;if(o.order_items?.some(i=>i.print_spec))return PrintDesk.edit(o);editingId=id;orderTerm=Number(o.term||2);updateOrderTermUI();el('orderTitle').textContent='تعديل الطلب #'+o.order_no;el('saveBtn').textContent='حفظ التعديل';el('customer').value=o.customer_name||'';el('paid').value=o.paid||0;el('orderMethod').value='unknown';el('orderPhone').value=displayMobile(o.customer_phone);el('orderNo').value=o.order_no;lines=(o.order_items||[]).map(i=>({originalId:i.book_id,supplement:!!i.supplement,supplement_large:!!i.supplement_large,wire_binding:!!i.wire_binding,book_id:i.book_id,name:i.books?.name||'',qty:Math.max(1,parseInt(i.quantity,10)||1)}));if(!lines.length)lines=[{book_id:null,name:'',qty:1}];renderLines();show('newOrder')}
 async function addPayment(id){const entry=prompt('قيمة الدفعة الجديدة؟','0');if(entry===null)return;const amount=parseNum(entry);if(!(amount>0)||!Number.isFinite(amount)||Number(amount.toFixed(2))!==amount)return alert('أدخل مبلغًا صحيحًا بحد أقصى رقمين بعد العلامة');const method=V2.askMethod();if(method===null)return;try{const {error}=await db.rpc('add_library_payment',{p_order_id:id,p_amount:amount,p_method:method});if(error)throw error;await refreshAll()}catch(e){alert('حصل خطأ: '+e.message)}}
 async function addCompletedPayment(id){
   const order=orders.find(o=>o.id===id);
@@ -2780,8 +2790,9 @@ function customerCell(o){
 }
 function orderMatches(o,q,termNumbers=null){
   const normalized=PrintDesk.digits(q).trim();
-  const serialMatch=normalized.match(/^ت\s*1\s*-\s*(\d+)$/);
-  if(serialMatch)return termNumbers!==null&&termNumbers.get(o.id)===Number(serialMatch[1]);
+  const serialMatch=normalized.match(/^ت\s*([12])\s*-\s*(\d+)$/);
+  if(serialMatch)return termNumbers!==null&&Number(o.term||2)===Number(serialMatch[1])&&termNumbers.get(o.id)===Number(serialMatch[2]);
+  if(termNumbers&&orderSection&&/^\d+$/.test(normalized)&&termNumbers.get(o.id)===Number(normalized))return true;
   const digits=PrintDesk.digits(q).replace(/[\s()\-]/g,'').replace(/^(?:\+|00)/,'');
   if(o.customer_phone&&digits&&(o.customer_phone.includes(digits)||displayMobile(o.customer_phone).includes(digits)))return true;
   if(/^#\d+$/.test(normalized))return String(o.order_no)===normalized.slice(1);
@@ -2789,7 +2800,7 @@ function orderMatches(o,q,termNumbers=null){
 }
 function renderOrders(){
   const q=(el('orderSearch')?.value||'').toLowerCase();
-  const termNumbers=orderSection!==2?termOneOrderNumbers():null;
+  const termNumbers=termSerials();
   const rows=sectionOrders(false).filter(o=>
     orderMatches(o,q.trim(),termNumbers)
   );
@@ -2800,7 +2811,7 @@ function renderOrders(){
   }
   el('ordersTable').innerHTML=
     '<table><thead><tr>'+
-      (termNumbers?'<th>مسلسل الترم الأول</th><th>رقم الطلب الأصلي</th>':'<th>الطلب</th>')+'<th>العميل</th><th>البنود والطباعة والتسليم</th>'+
+      '<th>رقم الطلب في الترم</th>'+'<th>العميل</th><th>البنود والطباعة والتسليم</th>'+
       '<th>المدفوع</th><th>قيمة الطلب</th><th>قيمة المُسلَّم</th>'+
       '<th>عليه الآن</th><th>له الآن</th><th>إجراءات</th>'+
     '</tr></thead><tbody>'+
@@ -2837,8 +2848,7 @@ function renderOrders(){
       const credit=f.credit>0?'<span class="positive">'+money(f.credit)+'</span>':money(f.credit);
 
       return '<tr>'+
-        (termNumbers?'<td><bdi>'+(termNumbers.get(o.id)??'—')+'</bdi></td>':'')+
-        '<td>'+esc(o.order_no)+'</td>'+
+        termSerialCell(o,termNumbers)+
         '<td>'+customerCell(o)+'</td>'+
         '<td>'+booksHtml+'</td>'+
         '<td>'+money(f.paid)+'</td>'+
@@ -2943,7 +2953,7 @@ function openReservation(id){
  el('pendingPanel').scrollIntoView?.({block:'center'});
 }
 function reservationMessage(b,price){
- return 'تسعير «'+b.name+'» بـ '+money(price)+' ج للنسخة؟ هيتطبق على كل الحجوزات ('+missingTotal(b.id)+' نسخة)، والسلك +١٥ ج والملحق +٢٠ ج لكل نسخة لو مطلوبين.';
+ return 'تسعير «'+b.name+'» بـ '+money(price)+' ج للنسخة؟ هيتطبق على كل الحجوزات ('+missingTotal(b.id)+' نسخة)، والسلك +١٥ ج، والملحق العادي +٢٠ ج أو الكبير +٣٠ ج لكل نسخة لو مطلوبين.';
 }
 async function registerReservation(){
  if(!isAdmin()||activeTerm!==2)return;
@@ -2982,7 +2992,7 @@ function renderCompleted(){
   let search=el('completedSearch');
   if(!search){
     box.innerHTML=
-      '<input type="search" aria-label="بحث في الطلبات المسلّمة" id="completedSearch" placeholder="ابحث برقم الطلب الأصلي أو اسم العميل أو الموبايل أو ت1-1">'+
+      '<input type="search" aria-label="بحث في الطلبات المسلّمة" id="completedSearch" placeholder="ابحث بالاسم أو الموبايل أو ت1-1 أو ت2-1">'+
       '<div id="completedResults"></div>';
     search=el('completedSearch');
     search.addEventListener('input',renderCompletedResults);
@@ -2996,7 +3006,7 @@ function renderCompletedResults(){
   if(!target)return;
 
   const searchValue=(el('completedSearch')?.value||'').trim().toLowerCase();
-  const termNumbers=orderSection!==2?termOneOrderNumbers():null;
+  const termNumbers=termSerials();
   const rows=sectionOrders(true).filter(o=>
     orderMatches(o,searchValue,termNumbers)
   );
@@ -3007,7 +3017,7 @@ function renderCompletedResults(){
   }
   target.innerHTML=
     '<table><thead><tr>'+
-    (termNumbers?'<th>مسلسل الترم الأول</th><th>رقم الطلب الأصلي</th>':'<th>الطلب</th>')+'<th>العميل</th><th>البنود والطباعة والاستلام</th>'+
+    '<th>رقم الطلب في الترم</th>'+'<th>العميل</th><th>البنود والطباعة والاستلام</th>'+
     '<th>قيمة الطلب</th><th>المدفوع</th><th>قيمة المُسلَّم</th><th>عليه الآن</th><th>رصيد العميل</th><th>الحالة</th><th>إجراءات</th>'+
     '</tr></thead><tbody>'+
     rows.map(o=>{
@@ -3038,8 +3048,7 @@ function renderCompletedResults(){
         : '';
 
       return '<tr>'+
-        (termNumbers?'<td><bdi>'+(termNumbers.get(o.id)??'—')+'</bdi></td>':'')+
-        '<td>'+esc(o.order_no)+'</td>'+
+        termSerialCell(o,termNumbers)+
         '<td>'+customerCell(o)+'</td>'+
         '<td>'+booksHtml+'</td>'+
         '<td>'+money(f.orderValue)+'</td>'+
@@ -3178,7 +3187,7 @@ const V2=(()=>{
   el('prodStats').innerHTML=stat('قيد الطباعة',base.filter(o=>left(o)>0).length)+stat('نسخ لم تطبع',base.reduce((s,o)=>s+left(o),0))+stat('عاجل',base.filter(o=>num(o.priority)===2&&left(o)).length)+stat('متأخر',base.filter(late).length,'حسب موعد التسليم المحدد','attention');
   el('prodQueue').innerHTML=table(['الطلب','البنود المتبقية','الأولوية','الماكينة / الموعد','الإجراء'],rows.map(o=>['<b>#'+esc(o.order_no)+'</b><small>'+esc(o.customer_name)+'</small>',(o.order_items||[]).map(i=>'<div>'+esc(PrintDesk.name(i))+' <b>'+lineLeft(i)+'</b> / '+num(i.quantity)+'</div>').join(''),'<span class="v2-tag '+(left(o)?num(o.priority)===2?'urgent':'':'ready')+'">'+(left(o)?['عادي','مهم','عاجل'][num(o.priority)]:'جاهز')+'</span>',esc(machineName(o.machine_id))+'<small>'+esc(o.production_due||'بدون موعد')+'</small>',button('تحديد الإنتاج','editQueue',o.id)+' '+button('فتح الطلب','openOrder',o.id,'green')]));
   const g=new Map();
-  for(const o of rows)for(const i of o.order_items||[]){let n=lineLeft(i);if(!n)continue;let k=i.book_id?i.book_id+':'+!!i.wire_binding+':'+!!i.supplement:'print:'+i.id;let a=g.get(k)||{name:PrintDesk.name(i),n:0,orders:[]};a.n+=n;if(!a.orders.includes(o.order_no))a.orders.push(o.order_no);g.set(k,a)}
+  for(const o of rows)for(const i of o.order_items||[]){let n=lineLeft(i);if(!n)continue;let k=i.book_id?i.book_id+':'+!!i.wire_binding+':'+supplementMode(i):'print:'+i.id;let a=g.get(k)||{name:PrintDesk.name(i),n:0,orders:[]};a.n+=n;if(!a.orders.includes(o.order_no))a.orders.push(o.order_no);g.set(k,a)}
   el('prodGroup').innerHTML=table(['الصنف / الملف','نسخ لم تُطبع','الطلبات'],[...g.values()].sort((a,b)=>b.n-a.n).map(x=>[esc(x.name),x.n,esc(x.orders.map(n=>'#'+n).join('، '))]));
  }
  function renderProduction(){
@@ -3286,7 +3295,7 @@ const V2=(()=>{
    const items=a.items.map(i=>{
     if(typeof i.name!=='string'||!i.name.trim()||i.name.length>300||!Number.isInteger(i.qty)||i.qty<1||i.qty>100000)throw Error('راجع بنود المسودة');
     const b=books.find(b=>b.id===i.book_id&&Number(b.term)===a.term&&b.name===i.name);
-    return {book_id:b?.id||null,name:i.name,qty:i.qty,wire_binding:i.wire_binding===true,supplement:i.supplement===true};
+    return {book_id:b?.id||null,name:i.name,qty:i.qty,wire_binding:i.wire_binding===true,supplement:i.supplement===true||i.supplement_large===true,supplement_large:i.supplement_large===true};
    });
    if(!confirm('فتح المسودة كطلب جديد واستبدال البيانات الحالية؟ راجع الطلبات المسجلة قبل الحفظ لتجنب التكرار. المدفوع لن يُستورد.'))return;
    newOrder();orderTerm=a.term;updateOrderTermUI();el('customer').value=a.customer;el('orderPhone').value=a.phone;lines=items;renderLines();
