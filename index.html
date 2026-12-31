@@ -731,8 +731,8 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
 </div>
 
 <p class="muted">ترتيب الحساب: <b>المدفوع → قيمة الطلب → قيمة المُسلَّم → عليه الآن → له الآن</b>. عليه الآن يظهر بالأحمر لو العميل عليه مبلغ، وله الآن بالأخضر لو له رصيد. قيمة المُسلَّم تُحسب فقط من الكميات التي تم تسليمها.</p>
-<input type="search" aria-label="بحث في الطلبات" id="orderSearch" placeholder="ابحث برقم الطلب أو اسم العميل أو الموبايل" oninput="renderOrders()">
-<div id="ordersTable"></div></div></section>
+<input type="search" aria-label="بحث في الطلبات" id="orderSearch" placeholder="ابحث برقم الطلب الأصلي أو اسم العميل أو الموبايل أو ت1-1" oninput="renderOrders()">
+<p id="ordersTermSerialHelp" class="muted" hidden>مسلسل الترم الأول للعرض فقط، ويشمل الطلبات المسلّمة وقيد التنفيذ. ابحث عنه بكتابة ت1-1 (للمسلسل 1). رقم الطلب الأصلي ثابت للفواتير والحسابات.</p><div id="ordersTable"></div></div></section>
 
 <section id="inventory" class="page hidden"><div class="card"><h2>المخزن</h2>
 <div class="actions" id="termChoices">
@@ -791,8 +791,14 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
 <button type="button" id="completedTerm2" onclick="chooseOrderSection(2)">الترم الثاني</button>
 <button type="button" id="completedTerm0" onclick="chooseOrderSection(0)">الكل</button>
 </div>
-<p class="muted">الطلبات التي تم تسليم جميع الكتب والكميات المطلوبة فيها. يمكنك تعديل الطلب أو طباعة الفاتورة.</p><div id="completedTable"></div></div></section>
-<section id="customers" class="page hidden"><div class="card"><h2>العملاء</h2><p class="muted">عليه / له محسوبين على قيمة المُسلَّم (زي صفحة الطلبات). الأسماء المتشابهة (أ/ا، ة/ه) بتتجمّع في عميل واحد.</p><input type="search" id="customerSearch" aria-label="بحث باسم العميل" placeholder="ابحث باسم العميل" oninput="renderCustomers()"><div id="customersTable"></div></div></section>
+<p class="muted">الطلبات التي تم تسليم جميع الكتب والكميات المطلوبة فيها. يمكنك تعديل الطلب أو طباعة الفاتورة.</p><p id="completedTermSerialHelp" class="muted" hidden>نفس مسلسل الترم الأول في صفحة الطلبات، من الأقدم للأحدث، ورقم الطلب الأصلي محفوظ للفواتير والحسابات.</p><div id="completedTable"></div></div></section>
+<section id="customers" class="page hidden"><div class="card"><h2>العملاء</h2>
+<div class="actions order-terms" role="group" aria-label="تصفية العملاء حسب الترم">
+<button type="button" id="customersTerm1" onclick="chooseCustomerSection(1)">الترم الأول</button>
+<button type="button" id="customersTerm2" onclick="chooseCustomerSection(2)">الترم الثاني</button>
+<button type="button" id="customersTerm0" onclick="chooseCustomerSection(0)">الكل</button>
+</div>
+<p class="muted">العملاء من الأقدم للأحدث حسب أول طلب في الترم المختار. المسلسل للعرض فقط. عليه / له محسوبين على قيمة المُسلَّم للطلبات المعروضة، والأسماء المتشابهة (أ/ا، ة/ه) بتتجمّع في عميل واحد.</p><input type="search" id="customerSearch" aria-label="بحث باسم العميل أو المسلسل" placeholder="ابحث باسم العميل أو المسلسل" oninput="renderCustomers()"><div id="customersTable"></div></div></section>
 <section id="orderActivity" class="page hidden">
  <div class="card">
   <h2>متابعة الطلبات اليومية</h2>
@@ -968,7 +974,24 @@ function toggleMenu(open){
  if(next)el('closeMenu').focus();
  else button.focus({preventScroll:true});
 }
-let orderSection=0;
+let orderSection=0,customerSection=0;
+// Display-only numbering: chronological across the whole term, not just visible rows.
+function oldestOrders(list){
+ return list.slice().sort((a,b)=>{
+  const ta=Date.parse(a.created_at),tb=Date.parse(b.created_at);
+  const dateDifference=Number.isFinite(ta)&&Number.isFinite(tb)?ta-tb:
+    Number.isFinite(ta)?-1:Number.isFinite(tb)?1:0;
+  return dateDifference||(Number(a.order_no)||0)-(Number(b.order_no)||0)||String(a.id).localeCompare(String(b.id));
+ });
+}
+function termOneOrderNumbers(){
+ return new Map(oldestOrders(orders.filter(o=>Number(o.term)===1)).map((o,i)=>[o.id,i+1]));
+}
+function chooseCustomerSection(n){
+ if(![0,1,2].includes(n))return;
+ customerSection=n;
+ renderCustomers();
+}
 function chooseOrderSection(n){
  if(![0,1,2].includes(n))return;
  orderSection=n;
@@ -984,7 +1007,12 @@ function sectionOrders(completed){
   button.setAttribute('aria-pressed',String(orderSection===n));
   button.textContent=(n?termName({term:n}):'الكل')+' ('+[list.length,current,list.length-current][n]+')';
  }
- return orderSection?list.filter(o=>Number(o.term||2)===orderSection):list;
+ const help=el(page+'TermSerialHelp');
+ if(help)help.hidden=orderSection!==1;
+ const search=el(completed?'completedSearch':'orderSearch');
+ if(search)search.placeholder=orderSection===1?'بحث بالرقم الأصلي أو الاسم أو الموبايل؛ المسلسل: ت1-1':'ابحث برقم الطلب أو اسم العميل أو الموبايل';
+ const selected=orderSection?list.filter(o=>Number(o.term||2)===orderSection):list;
+ return orderSection===1?oldestOrders(selected):selected;
 }
 function browseOrders(completed,number=''){
  if(number!=='')orderSection=Number(orders.find(o=>String(o.order_no)===String(number))?.term||0);
@@ -2018,7 +2046,7 @@ async function startApp(revision=authRevision){
 }
 db.auth.onAuthStateChange((evt)=>{
   if(evt==='SIGNED_OUT'){
-    manualRows=[];resetCharge();clearInventoryForm();activeTerm=2;orderSection=0;
+    manualRows=[];resetCharge();clearInventoryForm();activeTerm=2;orderSection=0;customerSection=0;
     authRevision++;
     lastRevision=null;
     Provider.clear();V2.clear();PrintDesk.signOut();Catalog.reset(true);el('orderPhone').value='';el('stationCode').value='';el('stationState').textContent='';
@@ -2750,16 +2778,20 @@ function customerCell(o){
     (ready?'<br><small>'+pickupLabel(o)+'</small>':'')+
     (ready&&isAdmin()&&(!o.pickup_state||pickupLabel(o).startsWith('راجع'))?'<br><a target="_blank" rel="noopener noreferrer" class="share-btn" href="'+esc(readyLink(o))+'">واتساب الجاهزية يدويًا</a>':'');
 }
-function orderMatches(o,q){
+function orderMatches(o,q,termNumbers=null){
+  const normalized=PrintDesk.digits(q).trim();
+  const serialMatch=normalized.match(/^ت\s*1\s*-\s*(\d+)$/);
+  if(serialMatch)return termNumbers!==null&&termNumbers.get(o.id)===Number(serialMatch[1]);
   const digits=PrintDesk.digits(q).replace(/[\s()\-]/g,'').replace(/^(?:\+|00)/,'');
   if(o.customer_phone&&digits&&(o.customer_phone.includes(digits)||displayMobile(o.customer_phone).includes(digits)))return true;
-  if(/^#\d+$/.test(q))return String(o.order_no)===q.slice(1);
-  return String(o.order_no).includes(q)||(o.customer_name||'').toLowerCase().includes(q);
+  if(/^#\d+$/.test(normalized))return String(o.order_no)===normalized.slice(1);
+  return String(o.order_no).includes(normalized)||(o.customer_name||'').toLowerCase().includes(q);
 }
 function renderOrders(){
   const q=(el('orderSearch')?.value||'').toLowerCase();
+  const termNumbers=orderSection===1?termOneOrderNumbers():null;
   const rows=sectionOrders(false).filter(o=>
-    orderMatches(o,q.trim())
+    orderMatches(o,q.trim(),termNumbers)
   );
 
   if(!rows.length){
@@ -2768,7 +2800,7 @@ function renderOrders(){
   }
   el('ordersTable').innerHTML=
     '<table><thead><tr>'+
-      '<th>الطلب</th><th>العميل</th><th>البنود والطباعة والتسليم</th>'+
+      (termNumbers?'<th>مسلسل الترم الأول</th><th>رقم الطلب الأصلي</th>':'<th>الطلب</th>')+'<th>العميل</th><th>البنود والطباعة والتسليم</th>'+
       '<th>المدفوع</th><th>قيمة الطلب</th><th>قيمة المُسلَّم</th>'+
       '<th>عليه الآن</th><th>له الآن</th><th>إجراءات</th>'+
     '</tr></thead><tbody>'+
@@ -2805,7 +2837,8 @@ function renderOrders(){
       const credit=f.credit>0?'<span class="positive">'+money(f.credit)+'</span>':money(f.credit);
 
       return '<tr>'+
-        '<td>'+o.order_no+'</td>'+
+        (termNumbers?'<td><bdi>'+termNumbers.get(o.id)+'</bdi></td>':'')+
+        '<td>'+esc(o.order_no)+'</td>'+
         '<td>'+customerCell(o)+'</td>'+
         '<td>'+booksHtml+'</td>'+
         '<td>'+money(f.paid)+'</td>'+
@@ -2949,7 +2982,7 @@ function renderCompleted(){
   let search=el('completedSearch');
   if(!search){
     box.innerHTML=
-      '<input type="search" aria-label="بحث في الطلبات المسلّمة" id="completedSearch" placeholder="ابحث برقم الطلب أو اسم العميل أو الموبايل">'+
+      '<input type="search" aria-label="بحث في الطلبات المسلّمة" id="completedSearch" placeholder="ابحث برقم الطلب الأصلي أو اسم العميل أو الموبايل أو ت1-1">'+
       '<div id="completedResults"></div>';
     search=el('completedSearch');
     search.addEventListener('input',renderCompletedResults);
@@ -2963,8 +2996,9 @@ function renderCompletedResults(){
   if(!target)return;
 
   const searchValue=(el('completedSearch')?.value||'').trim().toLowerCase();
+  const termNumbers=orderSection===1?termOneOrderNumbers():null;
   const rows=sectionOrders(true).filter(o=>
-    orderMatches(o,searchValue)
+    orderMatches(o,searchValue,termNumbers)
   );
 
   if(!rows.length){
@@ -2973,7 +3007,7 @@ function renderCompletedResults(){
   }
   target.innerHTML=
     '<table><thead><tr>'+
-    '<th>الطلب</th><th>العميل</th><th>البنود والطباعة والاستلام</th>'+
+    (termNumbers?'<th>مسلسل الترم الأول</th><th>رقم الطلب الأصلي</th>':'<th>الطلب</th>')+'<th>العميل</th><th>البنود والطباعة والاستلام</th>'+
     '<th>قيمة الطلب</th><th>المدفوع</th><th>قيمة المُسلَّم</th><th>عليه الآن</th><th>رصيد العميل</th><th>الحالة</th><th>إجراءات</th>'+
     '</tr></thead><tbody>'+
     rows.map(o=>{
@@ -3004,7 +3038,8 @@ function renderCompletedResults(){
         : '';
 
       return '<tr>'+
-        '<td>'+o.order_no+'</td>'+
+        (termNumbers?'<td><bdi>'+termNumbers.get(o.id)+'</bdi></td>':'')+
+        '<td>'+esc(o.order_no)+'</td>'+
         '<td>'+customerCell(o)+'</td>'+
         '<td>'+booksHtml+'</td>'+
         '<td>'+money(f.orderValue)+'</td>'+
@@ -3041,20 +3076,36 @@ async function returnCustomerBalance(id){
   }
 }
 
-function renderCustomers(){
+function customerRows(list){
   const map=new Map();
-  for(const o of orders){
+  for(const o of oldestOrders(list)){
     const key=searchNormalize(o.customer_name)||'-';
-    if(!map.has(key))map.set(key,{name:(o.customer_name||'').trim()||'-',orders:0,total:0,delivered:0,paid:0,refunded:0});
+    if(!map.has(key))map.set(key,{number:map.size+1,name:(o.customer_name||'').trim()||'-',orders:0,total:0,delivered:0,paid:0,refunded:0});
     const x=map.get(key),f=orderFinancials(o);
     x.orders++;x.total+=f.orderValue;x.delivered+=f.deliveredValue;x.paid+=f.paid;x.refunded+=f.refunded;
   }
-  el('customersTable').innerHTML='<table><thead><tr><th>العميل</th><th>الطلبات</th><th>قيمة الطلبات</th><th>قيمة المُسلَّم</th><th>المدفوع</th><th>المردود</th><th>عليه</th><th>له</th></tr></thead><tbody>'+
-    [...map.values()].filter(x=>searchNormalize(x.name).includes(searchNormalize(el('customerSearch').value))).map(x=>{
+  return [...map.values()];
+}
+function renderCustomers(){
+  const listFor=n=>n?orders.filter(o=>Number(o.term||2)===n):orders;
+  const groups=[0,1,2].map(n=>customerRows(listFor(n)));
+  for(const n of [0,1,2]){
+    const button=el('customersTerm'+n);
+    button.setAttribute('aria-pressed',String(customerSection===n));
+    button.textContent=(n?termName({term:n}):'الكل')+' ('+groups[n].length+')';
+  }
+  const q=searchNormalize(el('customerSearch').value);
+  const rows=groups[customerSection].filter(x=>searchNormalize(x.name).includes(q)||String(x.number)===q);
+  if(!rows.length){
+    el('customersTable').innerHTML='<p class="empty">'+(q?'مفيش عملاء مطابقين للبحث.':'مفيش عملاء في القسم ده.')+'</p>';
+    return;
+  }
+  el('customersTable').innerHTML='<table><thead><tr><th>المسلسل</th><th>العميل</th><th>الطلبات</th><th>قيمة الطلبات</th><th>قيمة المُسلَّم</th><th>المدفوع</th><th>المردود</th><th>عليه</th><th>له</th></tr></thead><tbody>'+
+    rows.map(x=>{
       const net=x.paid-x.refunded;
       const balance=Math.round((x.delivered-net)*100)/100;
       const due=Math.max(0,balance), credit=Math.max(0,-balance);
-      return '<tr><td>'+esc(x.name)+'</td><td>'+x.orders+'</td><td>'+money(x.total)+'</td><td>'+money(x.delivered)+'</td><td>'+money(x.paid)+'</td><td>'+money(x.refunded)+'</td><td>'+(due>0?'<span class="negative">'+money(due)+'</span>':money(due))+'</td><td>'+(credit>0?'<span class="positive">'+money(credit)+'</span>':money(credit))+'</td></tr>';
+      return '<tr><td><bdi>'+x.number+'</bdi></td><td>'+esc(x.name)+'</td><td>'+x.orders+'</td><td>'+money(x.total)+'</td><td>'+money(x.delivered)+'</td><td>'+money(x.paid)+'</td><td>'+money(x.refunded)+'</td><td>'+(due>0?'<span class="negative">'+money(due)+'</span>':money(due))+'</td><td>'+(credit>0?'<span class="positive">'+money(credit)+'</span>':money(credit))+'</td></tr>';
     }).join('')+'</tbody></table>';
 }
 function renderHome(){V2.renderDashboard();homeActivity();el('homeBooks').textContent=books.length;el('homeOrders').textContent=orders.length;el('homeMissing').textContent=orders.reduce((s,o)=>s+(o.order_items||[]).reduce((a,i)=>a+(Number(i.missing)||0),0),0);el('homePaid').textContent=money(paidTotal());{const bal=cashBalance();el('homeBalance').textContent=money(bal);el('homeBalance').className=bal<0?'negative':''}}
