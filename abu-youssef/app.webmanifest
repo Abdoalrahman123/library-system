@@ -1,0 +1,24 @@
+{
+  "id": "/library-system/abu-youssef/",
+  "name": "مطبعة أبو يوسف",
+  "short_name": "أبو يوسف",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f6fb",
+  "theme_color": "#10346d",
+  "icons": [
+    {
+      "src": "../icons/print-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "../icons/print-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
