@@ -216,6 +216,50 @@ assert.equal(context.calls.find(([n])=>n==='save_library_order_v3')[1].p_items[0
  assert.equal(submitted.rows[1].price,100);
  assert(!JSON.stringify(submitted).includes('الفولدر'));
  context.mockClient.rpc=priorRpc;catalog.reset();context.previousBooks=previousBooks;run('books=window.previousBooks');context.chooseTerm(2);
+ // The PDF may be several subfolders down, with its grade and series only in the path.
+ const reserved={id:'pending6',term:2,name:'عربي سلاح 6ب',awaiting_price:true,price:0,stock:0};
+ const title='سلاح عربي ٦ب ترم ثانى ٢٠٢٧';
+ assert.equal(catalog.key(reserved.name),catalog.key(title));
+ for(const other of ['سلاح عربي 5ب','ملحق سلاح عربي 6ب','سلاح عربي 6ب ترم أول','سلاح عربي 6ب 2026','سلاح عربي 6ب إجابات'])
+   assert.notEqual(catalog.key(reserved.name),catalog.key(other));
+ const available={...reserved,name:title,id:'now',price:100,awaiting_price:false};
+ assert.equal(catalog.activeBooks([reserved,available],[]).length,1);
+ assert.equal(catalog.activeBooks([reserved,available],[{order_items:[{book_id:reserved.id}]}]).length,2);
+ assert.equal(catalog.plan([{name:title}],[reserved,available],2)[0].state,'check');
+ assert.equal(catalog.plan([{name:title}],[{...reserved,term:1}],2)[0].state,'fresh');
+ const dir=(name,...children)=>({kind:'directory',name,async *values(){yield* children}});
+ const file=name=>({kind:'file',name});
+ const blocked={kind:'directory',name:'مغلق',async *values(){throw Error('denied')}};
+ context.showDirectoryPicker=async()=>dir('كتب',dir('الترم الثاني',dir('سلاح',dir('الصف السادس الابتدائي',dir('فرعي',file('عربي.PDF'))),dir('٥ب',file('عربي.pdf')))),blocked,dir('الترم الأول',file('علوم ٣ع.pdf')),file('صورة.png'));
+ context.pending=reserved;run('books=[window.pending]');
+ await catalog.folder();
+ assert.match(nodes.pdfScan.textContent,/كتب\/مغلق/);
+ assert.match(nodes.pdfInfo.textContent,/3 PDF/);
+ assert.match(nodes.pdfRows.innerHTML,/الصف السادس الابتدائي\/فرعي\/عربي.PDF/);
+ assert.match(nodes.pdfRows.innerHTML,/عربي 5ب سلاح/);
+ assert.match(nodes.pdfRows.innerHTML,/عربي 6ب سلاح/);
+ assert.match(nodes.pdfRows.innerHTML,/مسار الترم الأول/);
+ const prevFrom=context.mockClient.from,requests=[];
+ context.mockClient.from=n=>n!=='books'?prevFrom(n):{select(){return this},order(){return this},range:async()=>({data:[reserved],count:1})};
+ context.mockClient.rpc=async(n,a)=>{
+  if(n==='save_library_book'){requests.push(a);reserved.awaiting_price=false;reserved.price=a.p_price;return {data:reserved.id}}
+  if(n==='admin_pdf_import'){requests.push(a);return {data:{added:1}}}
+  return priorRpc(n,a);
+ };
+ await catalog.save();
+ assert.equal(requests.length,2);
+ assert.equal(requests[0].p_book_id,'pending6');
+ assert.equal(requests[0].p_stock,0);
+ assert.equal(requests[0].p_price,100);
+ assert.equal(requests[1].rows.length,1);
+ assert.equal(requests[1].rows[0].name,'عربي 5ب سلاح');
+ assert(!JSON.stringify(requests).includes('فرعي'));
+ assert.match(nodes.pdfResult.textContent,/تسعير 1 حجز/);
+ await catalog.read({files:[{name:title+'.pdf',webkitRelativePath:'جذر/سنة/فرعي/'+title+'.pdf'}]});
+ assert.equal(nodes.pdfSave.disabled,true);
+ assert.equal(run('findBook("عربي سلاح 6ب ترم ثاني 2027").id'),'pending6');
+ context.mockClient.from=prevFrom;context.mockClient.rpc=priorRpc;catalog.reset();
+ run('books=window.previousBooks');context.chooseTerm(2);
  assert.equal(context.schoolPrice('كتاب_١ب_ترم ثاني'),100);
  assert.equal(context.schoolPrice('علوم 3 ع'),120);
  assert.equal(context.schoolPrice('رياضة ابتدائي'),100);
