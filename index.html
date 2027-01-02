@@ -743,7 +743,7 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
 </div>
 <details class="admin-only" id="pdfCatalog" style="margin:14px 0;padding:14px;border:1px solid #abd6d1;background:#f5fbfa;border-radius:14px">
 <summary style="font-weight:800;color:#105e5c;cursor:pointer">استيراد وتسعير ملفات PDF للمخزن</summary>
-<p class="muted">المقارنة بالترم المختار. ملف جديد في الترم الثاني؟ ابتدائي ١٠٠ ج، إعدادي ١٢٠ ج، ملحق ٢٠ ج. الحفظ بيسعّر الحجز المطابق ويحدّث طلباته تلقائيًا من غير إضافة نسخ مطبوعة. راجع الصف والاسم قبل الحفظ. ملفاتك بتفضل على جهازك.</p>
+<p class="muted">المقارنة بالترم المختار. ملف جديد في الترم الثاني؟ ابتدائي ١٠٠ ج، إعدادي ١٢٠ ج، ملحق ٢٠ ج، وعادي بالسعر اللي تحدده. الحفظ بيسعّر الحجز المطابق ويحدّث طلباته تلقائيًا من غير إضافة نسخ مطبوعة. راجع الصف والاسم قبل الحفظ. ملفاتك بتفضل على جهازك.</p>
 <div class="actions">
 <input id="pdfPick" class="hidden" type="file" multiple accept=".pdf,application/pdf" onchange="Catalog.read(this)">
 <input id="pdfFolder" class="hidden" type="file" webkitdirectory directory multiple onchange="Catalog.read(this)">
@@ -2244,7 +2244,8 @@ function schoolPrice(name,term=2){
 const Catalog=(()=>{
  let list=[],busy=false,skipped=0,serial=0,scanning=false;
  const labels={fresh:'جديد',found:'موجود',reserved:'تسعير الحجز وتحديث طلباته',check:'راجع الاسم أو المرحلة',duplicate:'مكرر في الاختيار'};
- const levels={100:'ابتدائي',120:'إعدادي',20:'ملحق'};
+ const levels={100:'ابتدائي',120:'إعدادي',20:'ملحق',custom:'عادي'};
+ const validCustomPrice=v=>{const n=Number(PrintDesk.digits(String(v??'')).trim());return Number.isFinite(n)&&n>0&&n<=9999999999.99&&Math.abs(n*100-Math.round(n*100))<0.001?Math.round(n*100)/100:null};
  const norm=s=>schoolLabel(PrintDesk.digits(String(s??'').normalize('NFKC')).replace(/[ـ\u064b-\u065f\u0670]/g,'')).replace(/[ة]/g,'ه');
  const gradeWords=['اول','اولي','ثاني','ثانيه','ثالث','ثالثه','رابع','رابعه','خامس','خامسه','سادس','سادسه'];
  const firstTerm=s=>/(^| )(?:ال)?ترم *(?:ال)?(?:اول|1)( |$)/.test(norm(s));
@@ -2296,7 +2297,7 @@ const Catalog=(()=>{
    const k=key(r.name),matches=here.get(k)||[],found=matches.length===1?matches[0]:null;
    r.auto=detect(r.name);
    r.locked=schoolPrice(found?.name||r.name,term)||schoolPrice(r.name,term);
-   r.price=found&&!found.awaiting_price?Number(found.price):r.locked||r.manual||r.auto;
+   r.price=found&&!found.awaiting_price?Number(found.price):r.locked||(r.manual==='custom'?validCustomPrice(r.customPrice):r.manual||r.auto);
    r.other=other.has(k);r.found=found;r.conflicts=matches.length;
    r.block=!r.name.trim()||r.name.length>300||/[\x00-\x1f]/.test(r.name)||
      ((firstTerm(r.name)||r.first)&&term===2)||r.uncertain||grades(r.name).length>1||matches.length>1;
@@ -2409,19 +2410,21 @@ const Catalog=(()=>{
    const id=r.id,can=eligible(r)&&activeTerm===2&&!busy;
    const msg=r.conflicts>1?'أكتر من اسم مطابق، راجع المخزن':r.state==='duplicate'?'لو ده إصدار مختلف عدّل اسمه عشان يتحفظ':r.first?'مسار الترم الأول':r.uncertain?'راجع اسم الملف والصف والملحق في المسار':r.found?r.found.name+(r.found.awaiting_price?' · '+missingTotal(r.found.id)+' نسخة مطلوبة':' · متاح '+r.found.stock):r.block?'راجع الترم والصف وطول الاسم':r.other?'له اسم مطابق في الترم الآخر':'';
    const changeable=(!r.found||r.found.awaiting_price)&&r.state!=='duplicate'&&!r.block&&!r.locked;
-   const options=[100,120,...(isSupplement(r.name)?[20]:[])];
+   const options=[100,120,...(isSupplement(r.name)?[20]:[]),'custom'];
+   const mode=r.manual==='custom'?'custom':r.price;
    return '<tr><td><input aria-label="تحديد الصنف '+(id+1)+'" type="checkbox" style="width:auto" '+(can?'':'disabled ')+(r.take&&can?'checked ':'')+'onchange="Catalog.toggle('+id+',this.checked)"></td>'+
     '<td style="min-width:265px"><input aria-label="اسم الصنف '+(id+1)+'" '+(busy?'disabled ':'')+'value="'+esc(r.name)+'" onchange="Catalog.rename('+id+',this.value)"><small class="muted" dir="auto" style="display:block;overflow-wrap:anywhere;max-width:410px">'+esc(r.path)+'</small></td>'+
     '<td class="'+(r.state==='fresh'?'ok':r.state==='check'?'warn':'')+'">'+labels[r.state]+(msg?'<br><small class="muted">'+esc(msg)+'</small>':'')+'</td>'+
-    '<td>'+(changeable?'<select style="min-width:115px" aria-label="المرحلة '+(id+1)+'" '+(busy?'disabled ':'')+'onchange="Catalog.level('+id+',this.value)"><option value="">اختار المرحلة</option>'+options.map(p=>'<option value="'+p+'" '+(r.price===p?'selected':'')+'>'+levels[p]+'</option>').join('')+'</select>':(levels[r.found&&!r.found.awaiting_price?r.auto:r.price]||'—'))+'</td>'+
-    '<td><bdi>'+(r.state==='duplicate'||r.block||r.price==null?'—':money(r.price))+'</bdi></td></tr>';
+    '<td>'+(changeable?'<select style="min-width:115px" aria-label="المرحلة '+(id+1)+'" '+(busy?'disabled ':'')+'onchange="Catalog.level('+id+',this.value)"><option value="">اختار المرحلة</option>'+options.map(p=>'<option value="'+p+'" '+(mode===p?'selected':'')+'>'+levels[p]+'</option>').join('')+'</select>':(levels[r.found&&!r.found.awaiting_price?r.locked:r.price]||(r.found&&!r.found.awaiting_price?'عادي':'—')))+'</td>'+
+    '<td>'+(changeable&&r.manual==='custom'?'<input type="number" step="0.01" min="0.01" max="9999999999.99" style="min-width:110px" aria-label="سعر الصنف '+(id+1)+'" placeholder="السعر بالجنيه" value="'+esc(r.customPrice??'')+'" '+(busy?'disabled ':'')+'onchange="Catalog.customPrice('+id+',this.value)">'+(r.price==null?'<small class="warn">ادخل سعرًا أكبر من صفر</small>':''):'<bdi>'+(r.state==='duplicate'||r.block||r.price==null?'—':money(r.price))+'</bdi>')+'</td></tr>';
   }).join('')||'<tr><td colspan="5">مفيش ملفات مطابقة</td></tr>';
   tally();
  }
  function toggle(i,yes){if(!busy&&eligible(list[i]))list[i].take=yes;tally()}
  function select(on){if(!busy&&activeTerm===2)for(const r of shown())if(eligible(r))r.take=on;draw()}
- function rename(i,name){if(busy)return;Object.assign(list[i],{name:name.trim(),manual:null,take:null,uncertain:false});draw()}
- function level(i,v){if(busy)return;Object.assign(list[i],{manual:Number(v)||null,take:!!v});draw()}
+ function rename(i,name){if(busy)return;Object.assign(list[i],{name:name.trim(),manual:null,customPrice:'',take:null,uncertain:false});draw()}
+ function level(i,v){if(busy||!list[i])return;Object.assign(list[i],{manual:v==='custom'?'custom':Number(v)||null,take:!!v});draw()}
+ function customPrice(i,v){if(busy||list[i]?.manual!=='custom')return;Object.assign(list[i],{customPrice:v,take:validCustomPrice(v)!=null});draw()}
  async function save(){
   if(!isAdmin()||activeTerm!==2||busy||scanning)return;
   const picked=plan(list,books,2).filter(r=>eligible(r)&&r.take).map(r=>({...r}));
@@ -2441,7 +2444,8 @@ const Catalog=(()=>{
        (r.found&&(Number(r.found.stock)!==0||r.found.name!==picked[i].found.name))))
      throw Error('المخزن اتغيّر، راجع المعاينة المحدّثة');
    const pending=verified.filter(r=>r.state==='reserved');
-   const selected=verified.filter(r=>r.state==='fresh').map(r=>({name:r.name,price:r.price}));
+   const custom=verified.filter(r=>r.state==='fresh'&&r.manual==='custom'&&!r.locked);
+   const selected=verified.filter(r=>r.state==='fresh'&&!(r.manual==='custom'&&!r.locked)).map(r=>({name:r.name,price:r.price}));
    for(const r of pending){
     if(resolved>0)await loadBooks();
     if(rev!==serial||!isAdmin())return;
@@ -2451,6 +2455,14 @@ const Catalog=(()=>{
     const {data,error}=await db.rpc('save_library_book',{p_book_id:r.found.id,p_name:r.found.name,p_stock:0,p_price:r.price});
     if(error||data!==r.found.id)throw Error(error?.message||'تعذّر تأكيد تسعير الحجز');
     resolved++;
+   }
+   // Custom-priced catalog items use the same administrator-only inventory save as manual additions.
+   // The database enforces fixed school prices and unique names; do not overwrite existing items.
+   for(const r of custom){
+    if(rev!==serial||!isAdmin())return;
+    const {data,error}=await db.rpc('save_library_book',{p_book_id:null,p_name:r.name,p_stock:0,p_price:r.price});
+    if(error||typeof data!=='string'||!data)throw Error(error?.message||'تعذّر تأكيد حفظ الصنف العادي');
+    added++;processed++;
    }
    for(let i=0;i<selected.length;i+=200){
     if(rev!==serial||!isAdmin())return;
@@ -2474,7 +2486,7 @@ const Catalog=(()=>{
   }
  }
  function open(){chooseTerm(2);show('inventory');el('pdfCatalog').open=true;el('pdfCatalog').scrollIntoView?.({block:'start'})}
- return {open,reset,read,folder,draw,select,toggle,rename,level,save,detect,plan,key,activeBooks};
+ return {open,reset,read,folder,draw,select,toggle,rename,level,customPrice,save,detect,plan,key,activeBooks};
 })();
 
 function syncInventoryPrice(){
