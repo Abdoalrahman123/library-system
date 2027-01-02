@@ -544,13 +544,13 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
   <div class="nav-foot"><button type="button" data-install onclick="installApp()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>تثبيت البرنامج</button><button type="button" class="logout" onclick="logout()"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5V3H4v18h11v-2m-5-7h11m-4-4 4 4-4 4"/></svg><span id="roleLabel">خروج</span></button></div>
  </nav>
 <section id="home" class="page">
-<div class="v2-welcome"><div><h2>مطبعة المهندس</h2><p>نظرة على حركة العمل · <bdi id="v2TodayDate"></bdi></p></div><div class="v2-actions"><button onclick="newOrder()">＋ طلب جديد</button><button onclick="show('production')">طابور الطباعة</button></div></div>
+<div class="v2-welcome"><div><h2>مطبعة المهندس</h2><p>حسابات الترم الثاني · <bdi id="v2TodayDate"></bdi></p></div><div class="v2-actions"><button onclick="newOrder()">＋ طلب جديد</button><button onclick="show('production')">طابور الطباعة</button></div></div>
 <div id="v2TodayStats" class="v2-grid"></div>
 <div class="panel"><div class="panel-title"><h2>قيمة الطلبات · آخر 7 أيام</h2><button class="link-btn admin-only" onclick="show('financeV2')">الحسابات والأرباح</button></div><div id="v2Chart" class="v2-home-chart"></div></div>
 <button class="staff-only today-link" onclick="openToday()">الحضور والانصراف · تسجيل اليوم ومراجعة خصوماتك ←</button>
  <div class="kpis">
-  <div class="kpi"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="8" width="16" height="11" rx="2.5"/><path d="M16 13.5h.01"/></svg></i><span>الرصيد الحالي (ج.م)</span><b id="homeBalance">—</b></div>
-  <div class="kpi"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 12h.01M17.5 12h.01"/></svg></i><span>إجمالي المدفوع (ج.م)</span><b id="homePaid">—</b></div>
+  <div class="kpi"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="8" width="16" height="11" rx="2.5"/><path d="M16 13.5h.01"/></svg></i><span>رصيد الترم الثاني (ج.م)</span><b id="homeBalance">—</b></div>
+  <div class="kpi"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 12h.01M17.5 12h.01"/></svg></i><span>مدفوعات الترم الثاني (ج.م)</span><b id="homePaid">—</b></div>
   <div class="kpi"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/></svg></i><span>كل الطلبات</span><b id="homeOrders">—</b></div>
   <button class="kpi" onclick="show('inventory')"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h10.5A2.5 2.5 0 0 1 18 7v13H7.5A2.5 2.5 0 0 1 5 17.5z"/><path d="M5 17.5A2.5 2.5 0 0 1 7.5 15H18"/></svg></i><span>أصناف الكتب</span><b id="homeBooks">—</b></button>
   <button class="kpi" onclick="show('missing')"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 21 19.5H3z"/><path d="M12 10v4.5M12 17.2v.01"/></svg></i><span>نسخ ناقصة</span><b id="homeMissing">—</b></button>
@@ -578,8 +578,8 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
 <div class="v2-grid" id="stockStats"></div><div class="card"><div class="v2-toolbar"><label>الترم <select id="smartTerm" onchange="V2.renderStock()"><option value="2">الترم الثاني</option><option value="1">الترم الأول</option></select></label><label>عرض <select id="smartFilter" onchange="V2.renderStock()"><option value="">كل الأصناف</option><option value="need">مطلوب طباعتها</option><option value="top">الأكثر طلبًا</option></select></label><label>بحث<input id="smartQuery" type="search" oninput="V2.renderStock()" placeholder="الصنف"></label></div><div id="smartTable" class="v2-scroll"></div></div></section>
 <section id="financeV2" class="page hidden admin-only">
 <div class="v2-head"><div><h2>الحسابات والأرباح</h2><p class="muted">قيمة الطلبات، الدفعات المصنفة، التكاليف والمصروفات.</p></div><button onclick="V2.load('financeV2')">تحديث الحسابات</button></div>
-<div class="card"><div class="v2-toolbar"><label>من<input type="date" id="finFrom"></label><label>إلى<input type="date" id="finTo"></label><button onclick="V2.load('financeV2')">عرض الفترة</button></div><div id="finMetrics" class="v2-grid"></div><p id="finWarning" class="muted"></p></div>
-<div class="card"><h3>التحصيلات حسب طريقة الدفع</h3><p class="muted">القديم بيظهر غير مصنف، والمردود المصنف من تاريخ التحديث. إجمالي المدفوع التاريخي يفضل كما هو في الخزنة.</p><div class="v2-scroll" id="finMethods"></div></div>
+<div class="card"><div class="v2-toolbar"><label>الترم<select id="finTerm" onchange="V2.chooseFinanceTerm()"><option value="2">الترم الثاني</option><option value="1">أرشيف الترم الأول</option></select></label><label>من<input type="date" id="finFrom"></label><label>إلى<input type="date" id="finTo"></label><button onclick="V2.load('financeV2')">عرض الفترة</button></div><div id="finMetrics" class="v2-grid"></div><p id="finWarning" class="muted"></p></div>
+<div class="card"><h3>التحصيلات حسب طريقة الدفع</h3><p class="muted">كل ترم له دفعاته ومردوداته فقط. السحب السابق محفوظ في أرشيف الترم الأول؛ السحب الجديد للترم الثاني.</p><div class="v2-scroll" id="finMethods"></div></div>
 <div class="card"><h3>تكلفة وربح الطلبات</h3><p class="muted">أدخل التكلفة الفعلية لكل طلب اكتمل، والتقدير يبقى منفصل. الربح المحقق هنا للطلبات المسلّمة بالكامل في مجموعة الطلبات بتاريخ إنشائها.</p><div id="finOrders" class="v2-scroll"></div></div>
 <div class="card"><h3>تصنيف المصروفات من سجل السحب</h3><p class="muted">تكلفة المخزون والمسحوبات الشخصية منفصلة عن مصروفات التشغيل لتجنب خصم تكلفة النسخ مرتين.</p><div id="finExpenses" class="v2-scroll"></div></div>
 <div class="card"><h3>أسعار التكلفة</h3><p class="muted">القيمة بالجنيه. سيب السعر فاضي لو لسه مش معروف. أسعار بيع الأصناف مستقلة. تقديرات الطلبات الجديدة تُحفظ بسعر التكلفة وقت الحفظ.</p><div id="finRates" class="v2-rates"></div></div>
@@ -694,7 +694,7 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
 <div class="card"><h2 id="orderTitle">طلب جديد</h2>
 <div class="actions order-terms" role="group" aria-label="ترم الطلب" id="orderTermChoices">
 <strong>ترم الطلب</strong>
-<button type="button" id="orderTerm1" aria-pressed="false" onclick="chooseOrderTerm(1)">الترم الأول</button>
+<button type="button" id="orderTerm1" disabled aria-pressed="false" onclick="chooseOrderTerm(1)">الترم الأول (مغلق)</button>
 <button type="button" id="orderTerm2" aria-pressed="false" onclick="chooseOrderTerm(2)">الترم الثاني</button>
 </div>
 <p class="muted" id="orderTermHint">اختار الترم الأول أو الثاني علشان تبدأ تضيف كتب.</p>
@@ -726,9 +726,9 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
  <p class="muted">كمبيوتر واحد يستقبل إشعارات كل الموظفين. سيبه مفتوح والبرنامج شغّال. بعد ١٢ ساعة الرسائل المعلّقة بتتحوّل للمراجعة. الربط غير رسمي وقد يعرّض حساب واتساب للتقييد. استخدمه فقط مع العملاء اللي وافقوا على الإشعار.</p>
 </details>
 <div class="actions order-terms" role="group" aria-label="تصفية حسب ترم الطلب">
-<button type="button" id="ordersTerm1" onclick="chooseOrderSection(1)">الترم الأول</button>
+<button type="button" id="ordersTerm1" onclick="chooseOrderSection(1)">أرشيف الترم الأول</button>
 <button type="button" id="ordersTerm2" onclick="chooseOrderSection(2)">الترم الثاني</button>
-<button type="button" id="ordersTerm0" onclick="chooseOrderSection(0)">الكل</button>
+
 </div>
 
 <p class="muted">ترتيب الحساب: <b>المدفوع → قيمة الطلب → قيمة المُسلَّم → عليه الآن → له الآن</b>. عليه الآن يظهر بالأحمر لو العميل عليه مبلغ، وله الآن بالأخضر لو له رصيد. قيمة المُسلَّم تُحسب فقط من الكميات التي تم تسليمها.</p>
@@ -790,16 +790,16 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
 <section id="missing" class="page hidden"><div class="card"><h2>النواقص</h2><div id="missingTable"></div></div></section>
 <section id="completed" class="page hidden"><div class="card"><h2>تم التسليم</h2>
 <div class="actions order-terms" role="group" aria-label="تصفية حسب ترم الطلب">
-<button type="button" id="completedTerm1" onclick="chooseOrderSection(1)">الترم الأول</button>
+<button type="button" id="completedTerm1" onclick="chooseOrderSection(1)">أرشيف الترم الأول</button>
 <button type="button" id="completedTerm2" onclick="chooseOrderSection(2)">الترم الثاني</button>
-<button type="button" id="completedTerm0" onclick="chooseOrderSection(0)">الكل</button>
+
 </div>
 <p class="muted">الطلبات التي تم تسليم جميع الكتب والكميات المطلوبة فيها. يمكنك تعديل الطلب أو طباعة الفاتورة.</p><p id="completedTermSerialHelp" class="muted" hidden>الترقيم هو نفسه في صفحة الطلبات، مستقل لكل ترم ويشمل المسلّم وقيد التنفيذ.</p><div id="completedTable"></div></div></section>
 <section id="customers" class="page hidden"><div class="card"><h2>العملاء</h2>
 <div class="actions order-terms" role="group" aria-label="تصفية العملاء حسب الترم">
-<button type="button" id="customersTerm1" onclick="chooseCustomerSection(1)">الترم الأول</button>
+<button type="button" id="customersTerm1" onclick="chooseCustomerSection(1)">أرشيف الترم الأول</button>
 <button type="button" id="customersTerm2" onclick="chooseCustomerSection(2)">الترم الثاني</button>
-<button type="button" id="customersTerm0" onclick="chooseCustomerSection(0)">الكل</button>
+
 </div>
 <p class="muted">العملاء من الأقدم للأحدث حسب أول طلب في الترم المختار. المسلسل للعرض فقط. عليه / له محسوبين على قيمة المُسلَّم للطلبات المعروضة، والأسماء المتشابهة (أ/ا، ة/ه) بتتجمّع في عميل واحد.</p><input type="search" id="customerSearch" aria-label="بحث باسم العميل أو المسلسل" placeholder="ابحث باسم العميل أو المسلسل" oninput="renderCustomers()"><div id="customersTable"></div></div></section>
 <section id="orderActivity" class="page hidden">
@@ -827,9 +827,11 @@ body[data-role=staff] #home .today-link{display:flex;grid-column:1/-1;width:100%
  <div class="actions"><button type="button" onclick="submitOnce(this,()=>changeCharge())">حفظ التعديل</button><button type="button" class="gray" onclick="resetCharge()">إلغاء</button></div>
 </dialog>
 <section id="withdrawals" class="page hidden admin-only"><div class="card"><h2>سحب فلوس</h2>
+<div class="actions order-terms" aria-label="حسابات السحب"><button type="button" id="withdrawTerm2" onclick="chooseWithdrawTerm(2)">الترم الثاني</button><button type="button" id="withdrawTerm1" onclick="chooseWithdrawTerm(1)">أرشيف الترم الأول</button></div>
+<p id="withdrawTermNote" class="muted"></p>
 <div class="summary" style="margin-bottom:14px"><div class="metric">إجمالي المدفوع: <b id="withdrawPaid">0.00</b></div><div class="metric">إجمالي المسحوب: <b id="withdrawTotal">0.00</b></div><div class="metric">المبالغ المُعادة: <b id="withdrawReturned">0.00</b></div><div class="metric">الرصيد الحالي: <b id="withdrawBalance">0.00</b></div></div>
 <p class="muted staff-only"><b>السحب للمدير فقط.</b> تقدر تشوف الرصيد وسجل السحب بس.</p>
-<div class="admin-only"><div class="grid">
+<div id="withdrawForm" class="admin-only"><div class="grid">
 <div class="field"><label for="withdrawAmount">اتسحب كام؟</label><input id="withdrawAmount" type="number" min="0.01" step="0.01" placeholder="مثال 500"></div>
 <div class="field"><label for="withdrawPurpose">الغرض من السحب</label><input id="withdrawPurpose" placeholder="مثال: شراء ورق"></div>
 <div class="field"><label for="withdrawBy">السحب تم بواسطة مين؟</label><input id="withdrawBy" placeholder="اسم الشخص"></div>
@@ -977,7 +979,11 @@ function toggleMenu(open){
  if(next)el('closeMenu').focus();
  else button.focus({preventScroll:true});
 }
-let orderSection=0,customerSection=0;
+let orderSection=2,customerSection=2,withdrawTerm=2;
+const orderTermOf=o=>Number(o.term||2);
+const archivedOrder=o=>!!o&&orderTermOf(o)===1;
+const termOrders=(term=2)=>orders.filter(o=>orderTermOf(o)===term);
+const termWithdrawals=(term=2)=>withdrawals.filter(w=>Number(w.term||1)===term);
 // Display-only numbering: chronological across the whole term, not just visible rows.
 function oldestOrders(list){
  return list.slice().sort((a,b)=>{
@@ -997,39 +1003,38 @@ function termSerialCell(o,numbers){
 }
 function chooseCustomerSection(n){
  if(![0,1,2].includes(n))return;
- customerSection=n;
+ customerSection=n===1?1:2;
  renderCustomers();
 }
 function chooseOrderSection(n){
  if(![0,1,2].includes(n))return;
- orderSection=n;
+ orderSection=n===1?1:2;
  renderOrders();
  renderCompleted();
 }
 function sectionOrders(completed){
  const page=completed?'completed':'orders';
- const list=orders.filter(o=>!!isOrderFullyDelivered(o)===completed);
- const current=list.filter(o=>Number(o.term)===1).length;
- for(const n of [1,2,0]){
+ const active=termOrders(2).filter(o=>!!isOrderFullyDelivered(o)===completed);
+ const archive=termOrders(1).filter(o=>!completed||isOrderFullyDelivered(o));
+ for(const n of [1,2]){
   const button=el(page+'Term'+n);
   button.setAttribute('aria-pressed',String(orderSection===n));
-  button.textContent=(n?termName({term:n}):'الكل')+' ('+[list.length,current,list.length-current][n]+')';
+  button.textContent=(n===1?'أرشيف الترم الأول':'الترم الثاني')+' ('+(n===1?archive.length:active.length)+')';
  }
  const help=el(page+'TermSerialHelp');
- if(help)help.hidden=false;
+ if(help){help.hidden=false;help.textContent=orderSection===1?'أرشيف مغلق للعرض والفواتير فقط. حالات التسليم والمبالغ الأصلية محفوظة بدون تغيير.':'طلبات الترم الثاني فقط، بأرقام مستقلة من ١. ابحث برقم الطلب في الترم أو بالمرجع الأصلي بكتابة # ثم الرقم.'}
  const search=el(completed?'completedSearch':'orderSearch');
- if(search)search.placeholder='بحث بالاسم أو الموبايل أو رقم الترم (مثال: '+(orderSection===2?'ت2-1':orderSection===1?'ت1-1':'ت1-1 أو ت2-1')+')';
- const selected=orderSection?list.filter(o=>Number(o.term||2)===orderSection):list;
- return oldestOrders(selected);
+ if(search)search.placeholder='بحث بالاسم أو الموبايل أو رقم الترم';
+ return oldestOrders(orderSection===1?archive:active);
 }
 function browseOrders(completed,number=''){
- if(number!=='')orderSection=Number(orders.find(o=>String(o.order_no)===String(number))?.term||0);
+ orderSection=number!==''?Number(orders.find(o=>String(o.order_no)===String(number))?.term||2):2;
  const search=el(completed?'completedSearch':'orderSearch');
  if(search)search.value=number===''?'':'#'+number;
  show(completed?'completed':'orders');
 }
 function homeActivity(){
- const total=orders.length,delivered=orders.filter(isOrderFullyDelivered).length;
+ const active=termOrders(2),total=active.length,delivered=active.filter(isOrderFullyDelivered).length;
  const portion=total?Math.round(100*delivered/total):0;
  const date=new Intl.DateTimeFormat('ar-EG',{timeZone:'Africa/Cairo',weekday:'long',day:'numeric',month:'long',year:'numeric'});
  el('localDate').textContent=date.format(new Date());
@@ -1040,11 +1045,11 @@ function homeActivity(){
    el('deliveryProgress').innerHTML=progress;
    el('deliveryProgress').dataset.progress=total+'|'+delivered;
  }
- const latest=orders.slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,5);
+ const serials=termOrderNumbers(2),latest=active.slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,5);
  const recent=latest.map(order=>{
   const done=isOrderFullyDelivered(order);
   return '<button class="recent-order" data-number="'+esc(order.order_no)+'" onclick="browseOrders('+done+',this.dataset.number)">'+
-   '<bdi>#'+esc(order.order_no)+'</bdi><span class="name">'+esc(order.customer_name)+'</span>'+
+   '<bdi>#'+(serials.get(order.id)??'—')+'</bdi><span class="name">'+esc(order.customer_name)+'</span>'+
    '<span class="tag'+(done?' done':'')+'">'+(done?'تم التسليم':'قيد التنفيذ')+'</span>'+
    '<strong><bdi>'+money(orderFinancials(order).orderValue)+'</bdi> ج.م</strong></button>';
  }).join('')||'<p class="empty">لسه مفيش طلبات مسجلة.</p>';
@@ -1943,11 +1948,11 @@ async function fetchAll(make){
 }
 async function loadBooks(){books=await fetchAll(()=>db.from('books').select('*',{count:'exact'}).order('name').order('id'))}
 async function loadOrders(){orders=await fetchAll(()=>db.from('orders').select('id,order_no,term,customer_name,customer_phone,ready_at,pickup_state,pickup_started_at,machine_id,priority,production_due,paid,balance_returned_amount,balance_returned_at,notes,created_at,updated_at,order_items(id,book_id,wire_binding,supplement,supplement_large,print_spec,quantity,unit_price,allocated,missing,printed_qty,delivered_qty,created_at,books(id,name,stock,price,term))',{count:'exact'}).order('order_no',{ascending:false}).order('id').order('created_at',{referencedTable:'order_items',ascending:true}))}
-async function loadWithdrawals(){withdrawals=await fetchAll(()=>db.from('withdrawals').select('id,amount,purpose,withdrawn_by,created_at,expense_kind',{count:'exact'}).order('created_at',{ascending:false}).order('id'))}
-function paidTotal(){return orders.reduce((s,o)=>s+(Number(o.paid)||0),0)}
-function withdrawnTotal(){return withdrawals.reduce((s,w)=>s+(Number(w.amount)||0),0)}
-function returnedBalanceTotal(){return orders.reduce((s,o)=>s+(Number(o.balance_returned_amount)||0),0)}
-function cashBalance(){return Math.round((paidTotal()-withdrawnTotal()-returnedBalanceTotal())*100)/100}
+async function loadWithdrawals(){withdrawals=await fetchAll(()=>db.from('withdrawals').select('id,amount,purpose,withdrawn_by,created_at,expense_kind,term',{count:'exact'}).order('created_at',{ascending:false}).order('id'))}
+function paidTotal(term=2){return termOrders(term).reduce((s,o)=>s+(Number(o.paid)||0),0)}
+function withdrawnTotal(term=2){return termWithdrawals(term).reduce((s,w)=>s+(Number(w.amount)||0),0)}
+function returnedBalanceTotal(term=2){return termOrders(term).reduce((s,o)=>s+(Number(o.balance_returned_amount)||0),0)}
+function cashBalance(term=2){return Math.round((paidTotal(term)-withdrawnTotal(term)-returnedBalanceTotal(term))*100)/100}
 function parseNum(s){
   let t=String(s??'').trim().replace(/[\u0660-\u0669]/g,d=>d.charCodeAt(0)-0x0660).replace(/[\u06f0-\u06f9]/g,d=>d.charCodeAt(0)-0x06f0).replace(/\u066c/g,',').replace(/\u066b/g,'.');
   if(/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t))t=t.replace(/,/g,'');else t=t.replace(/,/g,'.');
@@ -2055,7 +2060,7 @@ async function startApp(revision=authRevision){
 }
 db.auth.onAuthStateChange((evt)=>{
   if(evt==='SIGNED_OUT'){
-    manualRows=[];resetCharge();clearInventoryForm();activeTerm=2;orderSection=0;customerSection=0;
+    manualRows=[];resetCharge();clearInventoryForm();activeTerm=2;orderSection=2;customerSection=2;withdrawTerm=2;el("finTerm").value="2";el("finFrom").value="";el("finTo").value="";
     authRevision++;
     lastRevision=null;
     Provider.clear();V2.clear();PrintDesk.signOut();Catalog.reset(true);el('orderPhone').value='';el('stationCode').value='';el('stationState').textContent='';
@@ -2078,7 +2083,7 @@ async function checkForUpdates(){
    if(await refreshAll())lastRevision=data;
  }else setConnection(true,'متصل بالسحابة');
 }
-function newOrder(){editingId=null;orderTerm=0;updateOrderTermUI();el('orderTitle').textContent='طلب جديد';el('saveBtn').textContent='حفظ الطلب';el('customer').value='';el('paid').value='0';el('orderMethod').value='unknown';el('orderPhone').value='';el('orderNo').value='سيتم توليده تلقائيًا';lines=[{book_id:null,name:'',qty:1}];renderLines();show('newOrder')}
+function newOrder(){editingId=null;orderTerm=2;updateOrderTermUI();el('orderTitle').textContent='طلب جديد';el('saveBtn').textContent='حفظ الطلب';el('customer').value='';el('paid').value='0';el('orderMethod').value='unknown';el('orderPhone').value='';el('orderNo').value='سيتم توليده تلقائيًا';lines=[{book_id:null,name:'',qty:1}];renderLines();show('newOrder')}
 function addLine(){lines.push({book_id:null,name:'',qty:1});renderLines()}
 function removeLine(i){if(protectedLine(i))return;lines.splice(i,1);if(!lines.length)lines.push({book_id:null,name:'',qty:1});renderLines()}
 function searchNormalize(value){
@@ -2184,7 +2189,7 @@ function updateOrderTermUI(){
  el('addOrderBook').disabled=!orderTerm;
 }
 function chooseOrderTerm(t){
- if(editingId||suppressRefresh||![1,2].includes(t)||orderTerm===t)return;
+ if(editingId||suppressRefresh||t!==2||orderTerm===t)return;
  if(lines.some(l=>l.book_id||l.name.trim())&&!confirm('تغيير الترم هيمسح الكتب من المسودة بس. بيانات العميل ورقم الموبايل والمدفوع هتفضل موجودة. تكمّل؟'))return;
  orderTerm=t;
  lines=[{book_id:null,name:'',qty:1}];
@@ -2738,7 +2743,7 @@ function mergedDraft(){
 
 async function ensureBook(name){const existing=findBook(name,books.filter(b=>Number(b.term)===2));if(existing)return existing;if(!isAdmin())throw new Error('إضافة كتاب جديد للمدير فقط. اطلب من المدير يضيف «'+name.trim()+'».');const {data,error}=await db.from('books').insert({name:name.trim(),stock:0,price:0}).select().single();if(error){const retry=findBook(name,books.filter(b=>Number(b.term)===2));if(retry)return retry;throw error}books.push(data);return data}
 async function saveOrder(){
-  if(!orderTerm)return alert('اختار الترم قبل حفظ الطلب.');
+  if(orderTerm!==2)return alert('الترم الأول مؤرشف. الطلبات الجديدة للترم الثاني فقط.');
   if(suppressRefresh||el('saveBtn').disabled)return;
   if(!el('paid').checkValidity())return alert('راجع قيمة المدفوع. استخدم رقم موجب أو صفر وبحد أقصى رقمين بعد العلامة.');
   if([...el('lines').querySelectorAll('.line-qty-input')].some(input=>!input.value||!input.checkValidity()))return alert('الكمية لازم تكون عدد صحيح أكبر من صفر');
@@ -2809,7 +2814,7 @@ async function saveOrder(){
   }finally{el('saveBtn').disabled=false}
 }
 
-function editOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;if(o.order_items?.some(i=>i.print_spec))return PrintDesk.edit(o);editingId=id;orderTerm=Number(o.term||2);updateOrderTermUI();el('orderTitle').textContent='تعديل الطلب #'+o.order_no;el('saveBtn').textContent='حفظ التعديل';el('customer').value=o.customer_name||'';el('paid').value=o.paid||0;el('orderMethod').value='unknown';el('orderPhone').value=displayMobile(o.customer_phone);el('orderNo').value=o.order_no;lines=(o.order_items||[]).map(i=>({originalId:i.book_id,supplement:!!i.supplement,supplement_large:!!i.supplement_large,wire_binding:!!i.wire_binding,book_id:i.book_id,name:i.books?.name||'',qty:Math.max(1,parseInt(i.quantity,10)||1)}));if(!lines.length)lines=[{book_id:null,name:'',qty:1}];renderLines();show('newOrder')}
+function editOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;if(archivedOrder(o))return alert("الترم الأول مؤرشف للعرض فقط");if(o.order_items?.some(i=>i.print_spec))return PrintDesk.edit(o);editingId=id;orderTerm=Number(o.term||2);updateOrderTermUI();el('orderTitle').textContent='تعديل الطلب #'+o.order_no;el('saveBtn').textContent='حفظ التعديل';el('customer').value=o.customer_name||'';el('paid').value=o.paid||0;el('orderMethod').value='unknown';el('orderPhone').value=displayMobile(o.customer_phone);el('orderNo').value=o.order_no;lines=(o.order_items||[]).map(i=>({originalId:i.book_id,supplement:!!i.supplement,supplement_large:!!i.supplement_large,wire_binding:!!i.wire_binding,book_id:i.book_id,name:i.books?.name||'',qty:Math.max(1,parseInt(i.quantity,10)||1)}));if(!lines.length)lines=[{book_id:null,name:'',qty:1}];renderLines();show('newOrder')}
 async function addPayment(id){const entry=prompt('قيمة الدفعة الجديدة؟','0');if(entry===null)return;const amount=parseNum(entry);if(!(amount>0)||!Number.isFinite(amount)||Number(amount.toFixed(2))!==amount)return alert('أدخل مبلغًا صحيحًا بحد أقصى رقمين بعد العلامة');const method=V2.askMethod();if(method===null)return;try{const {error}=await db.rpc('add_library_payment',{p_order_id:id,p_amount:amount,p_method:method});if(error)throw error;await refreshAll()}catch(e){alert('حصل خطأ: '+e.message)}}
 async function addCompletedPayment(id){
   const order=orders.find(o=>o.id===id);
@@ -2907,7 +2912,7 @@ function customerCell(o){
   const name=esc(o.customer_name||'');
   if(!o.customer_phone)return name;
   const items=o.order_items||[];
-  const ready=items.length&&items.every(i=>Number(i.printed_qty)>=Number(i.quantity))&&items.some(i=>Number(i.delivered_qty||0)<Number(i.quantity));
+  const ready=!archivedOrder(o)&&items.length&&items.every(i=>Number(i.printed_qty)>=Number(i.quantity))&&items.some(i=>Number(i.delivered_qty||0)<Number(i.quantity));
   return name+'<br><bdi dir="ltr">'+esc(displayMobile(o.customer_phone))+'</bdi>'+
     (ready?'<br><small>'+pickupLabel(o)+'</small>':'')+
     (ready&&isAdmin()&&(!o.pickup_state||pickupLabel(o).startsWith('راجع'))?'<br><a target="_blank" rel="noopener noreferrer" class="share-btn" href="'+esc(readyLink(o))+'">واتساب الجاهزية يدويًا</a>':'');
@@ -2948,12 +2953,12 @@ function renderOrders(){
         const printed=Math.min(qty,Math.max(0,Number(i.printed_qty)||0));
         const delivered=Math.min(qty,Math.max(0,Number(i.delivered_qty)||0));
         const pending=Math.max(0,qty-delivered);
-        const canPrint=!i.books?.awaiting_price&&printed<qty;
-        const canDeliver=!i.books?.awaiting_price&&delivered<Math.min(qty,allocated);
+        const canPrint=!archivedOrder(o)&&!i.books?.awaiting_price&&printed<qty;
+        const canDeliver=!archivedOrder(o)&&!i.books?.awaiting_price&&delivered<Math.min(qty,allocated);
 
         return '<div class="bookline">'+
           '<div class="bookline-title"><b>'+esc(PrintDesk.name(i))+'</b> × '+qty+
-            (i.books?.awaiting_price?'<span class="warn"> · في انتظار الوصول</span>'+(isAdmin()?'<button type="button" data-id="'+i.book_id+'" onclick="openReservation(this.dataset.id)">تسعير واستلام</button>':''):'')+
+            (i.books?.awaiting_price?'<span class="warn"> · في انتظار الوصول</span>'+(!archivedOrder(o)&&isAdmin()?'<button type="button" data-id="'+i.book_id+'" onclick="openReservation(this.dataset.id)">تسعير واستلام</button>':''):'')+
             (missing>0?(canPrint?'<span class="ok"> · متاح للطباعة</span>':'')+' <span class="warn">— ناقص '+missing+' نسخة</span>':'')+
           '</div>'+
           '<div class="copy-counts">'+
@@ -2961,10 +2966,10 @@ function renderOrders(){
             '<span class="copy-count delivered">'+bookIcon('deliver')+'<b>استلم كام</b> '+delivered+'/'+qty+'</span>'+
             '<span class="copy-count pending">'+bookIcon('pending')+'<b>لسه كام</b> '+pending+'</span>'+
           '</div>'+
-          '<div class="copy-tools">'+
+          (archivedOrder(o)?'':'<div class="copy-tools">'+
             '<button type="button" class="icon-action print-action" data-item-id="'+i.id+'" onclick="submitOnce(this,()=>markItemPrinted(this.dataset.itemId))" '+(canPrint?'':'disabled')+'>'+bookIcon('print')+'<span>اتطبع +1</span></button>'+
             '<button type="button" class="icon-action deliver-action" data-item-id="'+i.id+'" onclick="deliverOneCopy(this.dataset.itemId,this)" '+(canDeliver?'':'disabled')+'>'+bookIcon('deliver')+'<span>اتسلم +1</span></button>'+
-          '</div>'+
+          '</div>')+
         '</div>';
       }).join('');
 
@@ -2981,9 +2986,9 @@ function renderOrders(){
         '<td>'+due+'</td>'+
         '<td>'+credit+'</td>'+
         '<td>'+
-          '<button onclick="editOrder(this.dataset.id)" data-id="'+o.id+'">تعديل</button> '+
+          (archivedOrder(o)?'<span class="v2-tag">مؤرشف · '+(isOrderFullyDelivered(o)?'تم التسليم':'لم يكتمل التسليم')+'</span> ':'<button onclick="editOrder(this.dataset.id)" data-id="'+o.id+'">تعديل</button> '+
           '<button class="green" onclick="submitOnce(this,()=>addPayment(this.dataset.id))" data-id="'+o.id+'">دفعة</button> '+
-          (isAdmin()?'<button class="red" onclick="deleteOrder(this.dataset.id)" data-id="'+o.id+'">حذف</button> ':'')+
+          (isAdmin()?'<button class="red" onclick="deleteOrder(this.dataset.id)" data-id="'+o.id+'">حذف</button> ':''))+
           '<button class="orange" onclick="printInvoice(this.dataset.id)" data-id="'+o.id+'">طباعة الفاتورة</button>'+PrintDesk.shareButtons(o.id)+
         '</td>'+
       '</tr>';
@@ -3108,7 +3113,7 @@ function renderInventory(){
  el('termCount').textContent=termBooks().reduce((sum,b)=>sum+Number(b.stock),0)+' نسخة متاحة';
  el('inventoryTable').innerHTML='<table><thead><tr><th>الكتاب</th><th>المتاح</th><th>الناقص</th><th>السعر</th><th>إجراءات</th></tr></thead><tbody>'+termBooks().filter(b=>searchNormalize(b.name).includes(searchNormalize(el('stockSearch').value))).map(b=>'<tr class="'+(missingTotal(b.id)>0?'dangerrow':'')+'"><td>'+esc(b.name)+'</td><td>'+b.stock+'</td><td>'+missingTotal(b.id)+'</td><td>'+(b.awaiting_price?'<strong class="warn">'+(schoolPrice(b.name,b.term)?schoolPrice(b.name,b.term)+' ج · حجز':'في انتظار التسعير')+'</strong>':money(b.price))+'</td><td><button onclick="selectInventoryBook(\''+b.id+'\')">تعديل</button> '+(isAdmin()?'<button class="red" onclick="deleteBook(\''+b.id+'\')">مسح</button>':'')+'</td></tr>').join('')+'</tbody></table>'}
 async function deleteBook(id){if(!isAdmin())return;const b=books.find(x=>x.id===id);if(!b)return;if(!confirm('مسح الكتاب «'+b.name+'» من المخزن؟'))return;try{const {error}=await db.rpc('delete_library_book',{p_book_id:id});if(error)throw error;clearInventoryForm();await refreshAll();alert('تم مسح الكتاب')}catch(e){alert('تعذر مسح الكتاب: '+e.message)}}
-function renderMissing(){const map={};for(const o of orders)for(const i of o.order_items||[]){if(!(Number(i.missing)>0))continue;if(!map[i.book_id])map[i.book_id]={name:PrintDesk.name(i),total:0,clients:Object.create(null)};map[i.book_id].total+=Number(i.missing);map[i.book_id].clients[o.customer_name]=(map[i.book_id].clients[o.customer_name]||0)+Number(i.missing)}el('missingTable').innerHTML='<table><thead><tr><th>الكتاب</th><th>الناقص</th><th>حسب العميل</th></tr></thead><tbody>'+Object.values(map).map(x=>'<tr class="dangerrow"><td>'+esc(x.name)+'</td><td>'+x.total+'</td><td>'+Object.entries(x.clients).map(([c,q])=>esc(c)+': '+q).join('<br>')+'</td></tr>').join('')+'</tbody></table>'}
+function renderMissing(){const map={};for(const o of termOrders(2))for(const i of o.order_items||[]){if(!(Number(i.missing)>0))continue;if(!map[i.book_id])map[i.book_id]={name:PrintDesk.name(i),total:0,clients:Object.create(null)};map[i.book_id].total+=Number(i.missing);map[i.book_id].clients[o.customer_name]=(map[i.book_id].clients[o.customer_name]||0)+Number(i.missing)}el('missingTable').innerHTML='<table><thead><tr><th>الكتاب</th><th>الناقص</th><th>حسب العميل</th></tr></thead><tbody>'+Object.values(map).map(x=>'<tr class="dangerrow"><td>'+esc(x.name)+'</td><td>'+x.total+'</td><td>'+Object.entries(x.clients).map(([c,q])=>esc(c)+': '+q).join('<br>')+'</td></tr>').join('')+'</tbody></table>'}
 function renderCompleted(){
   const box=el('completedTable');
   if(!box)return;
@@ -3158,7 +3163,7 @@ function renderCompletedResults(){
             '<span class="copy-count delivered">'+bookIcon('deliver')+'<b>استلم كام</b> '+delivered+'/'+qty+'</span>'+
             '<span class="copy-count pending">'+bookIcon('pending')+'<b>لسه كام</b> '+pending+'</span>'+
           '</div>'+
-          (printed<qty?'<div class="copy-tools"><button type="button" class="icon-action print-action" data-item-id="'+i.id+'" onclick="submitOnce(this,()=>markItemPrinted(this.dataset.itemId))">'+bookIcon('print')+'<span>اتطبع +1</span></button></div>':'')+
+          (!archivedOrder(o)&&printed<qty?'<div class="copy-tools"><button type="button" class="icon-action print-action" data-item-id="'+i.id+'" onclick="submitOnce(this,()=>markItemPrinted(this.dataset.itemId))">'+bookIcon('print')+'<span>اتطبع +1</span></button></div>':'')+
         '</div>';
       }).join('');
 
@@ -3167,7 +3172,7 @@ function renderCompletedResults(){
           (f.credit>0?'<div class="muted">رصيد جديد '+money(f.credit)+'</div>':'')
         : f.credit>0?'<span class="positive">له '+money(f.credit)+'</span>':'<span class="ok">0.00</span>';
 
-      const returnButton=f.credit>0
+      const returnButton=!archivedOrder(o)&&f.credit>0
         ? '<button class="orange" onclick="returnCustomerBalance(this.dataset.id)" data-id="'+o.id+'">'+(f.refunded>0?'استلم باقي جديد':'استلم الباقي')+'</button> '
         : '';
 
@@ -3182,9 +3187,9 @@ function renderCompletedResults(){
         '<td>'+balanceStatus+'</td>'+
         '<td><span class="ok">تم التسليم</span></td>'+
         '<td>'+
-          '<button onclick="editOrder(this.dataset.id)" data-id="'+o.id+'">تعديل</button> '+
+          (archivedOrder(o)?'<span class="v2-tag">مؤرشف</span> ':'<button onclick="editOrder(this.dataset.id)" data-id="'+o.id+'">تعديل</button> '+
           (f.due>0?'<button class="green" onclick="submitOnce(this,()=>addCompletedPayment(this.dataset.id))" data-id="'+o.id+'">دفع</button> ':'')+
-          returnButton+
+          returnButton)+
           '<button class="orange" onclick="printInvoice(this.dataset.id)" data-id="'+o.id+'">طباعة</button>'+PrintDesk.shareButtons(o.id)+
         '</td>'+
       '</tr>';
@@ -3220,12 +3225,11 @@ function customerRows(list){
   return [...map.values()];
 }
 function renderCustomers(){
-  const listFor=n=>n?orders.filter(o=>Number(o.term||2)===n):orders;
-  const groups=[0,1,2].map(n=>customerRows(listFor(n)));
-  for(const n of [0,1,2]){
+  const groups=[[],customerRows(termOrders(1)),customerRows(termOrders(2))];
+  for(const n of [1,2]){
     const button=el('customersTerm'+n);
     button.setAttribute('aria-pressed',String(customerSection===n));
-    button.textContent=(n?termName({term:n}):'الكل')+' ('+groups[n].length+')';
+    button.textContent=(n===1?'أرشيف الترم الأول':'الترم الثاني')+' ('+groups[n].length+')';
   }
   const q=searchNormalize(el('customerSearch').value);
   const rows=groups[customerSection].filter(x=>searchNormalize(x.name).includes(q)||String(x.number)===q);
@@ -3241,10 +3245,11 @@ function renderCustomers(){
       return '<tr><td><bdi>'+x.number+'</bdi></td><td>'+esc(x.name)+'</td><td>'+x.orders+'</td><td>'+money(x.total)+'</td><td>'+money(x.delivered)+'</td><td>'+money(x.paid)+'</td><td>'+money(x.refunded)+'</td><td>'+(due>0?'<span class="negative">'+money(due)+'</span>':money(due))+'</td><td>'+(credit>0?'<span class="positive">'+money(credit)+'</span>':money(credit))+'</td></tr>';
     }).join('')+'</tbody></table>';
 }
-function renderHome(){V2.renderDashboard();homeActivity();el('homeBooks').textContent=books.length;el('homeOrders').textContent=orders.length;el('homeMissing').textContent=orders.reduce((s,o)=>s+(o.order_items||[]).reduce((a,i)=>a+(Number(i.missing)||0),0),0);el('homePaid').textContent=money(paidTotal());{const bal=cashBalance();el('homeBalance').textContent=money(bal);el('homeBalance').className=bal<0?'negative':''}}
+function renderHome(){V2.renderDashboard();homeActivity();el('homeBooks').textContent=books.filter(b=>orderTermOf(b)===2).length;el('homeOrders').textContent=termOrders(2).length;el('homeMissing').textContent=termOrders(2).reduce((s,o)=>s+(o.order_items||[]).reduce((a,i)=>a+(Number(i.missing)||0),0),0);el('homePaid').textContent=money(paidTotal());{const bal=cashBalance();el('homeBalance').textContent=money(bal);el('homeBalance').className=bal<0?'negative':''}}
 function clearWithdrawalForm(){el('withdrawAmount').value='';el('withdrawPurpose').value='';el('withdrawBy').value=''}
-async function saveWithdrawal(){if(!isAdmin())return alert('السحب للمدير فقط');const amount=Number(el('withdrawAmount').value);const purpose=el('withdrawPurpose').value.trim();const withdrawnBy=el('withdrawBy').value.trim();const balance=cashBalance();if(!(amount>0)||!el('withdrawAmount').checkValidity())return alert('اكتب مبلغ سحب صحيح');if(amount>balance)return alert('المبلغ أكبر من الرصيد الحالي: '+money(balance));if(!purpose)return alert('اكتب الغرض من السحب');if(!withdrawnBy)return alert('اكتب اسم الشخص الذي قام بالسحب');try{const {error}=await db.rpc('add_library_withdrawal',{p_amount:Number(amount.toFixed(2)),p_purpose:purpose,p_withdrawn_by:withdrawnBy});if(error)throw error;clearWithdrawalForm();await refreshAll();alert('تم تسجيل السحب')}catch(e){alert('تعذر تسجيل السحب: '+(e.message||e))}}
-function renderWithdrawals(){const paid=paidTotal();const total=withdrawnTotal();const returned=returnedBalanceTotal();const balance=cashBalance();if(el('withdrawPaid'))el('withdrawPaid').textContent=money(paid);if(el('withdrawTotal'))el('withdrawTotal').textContent=money(total);if(el('withdrawReturned'))el('withdrawReturned').textContent=money(returned);if(el('withdrawBalance')){el('withdrawBalance').textContent=money(balance);el('withdrawBalance').className=balance<0?'negative':''}const box=el('withdrawalsTable');if(!box)return;if(!withdrawals.length){box.innerHTML='<p class="muted">لا توجد عمليات سحب حتى الآن.</p>';return}box.innerHTML='<table><thead><tr><th>التاريخ</th><th>المبلغ</th><th>الغرض</th><th>تم بواسطة</th></tr></thead><tbody>'+withdrawals.map(w=>'<tr><td>'+new Date(w.created_at).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})+'</td><td><b>'+money(w.amount)+'</b></td><td>'+esc(w.purpose)+'</td><td>'+esc(w.withdrawn_by)+'</td></tr>').join('')+'</tbody></table>'}
+async function saveWithdrawal(){if(withdrawTerm!==2)return alert('السحب القديم مؤرشف للعرض فقط');if(!isAdmin())return alert('السحب للمدير فقط');const amount=Number(el('withdrawAmount').value);const purpose=el('withdrawPurpose').value.trim();const withdrawnBy=el('withdrawBy').value.trim();const balance=cashBalance();if(!(amount>0)||!el('withdrawAmount').checkValidity())return alert('اكتب مبلغ سحب صحيح');if(amount>balance)return alert('المبلغ أكبر من الرصيد الحالي: '+money(balance));if(!purpose)return alert('اكتب الغرض من السحب');if(!withdrawnBy)return alert('اكتب اسم الشخص الذي قام بالسحب');try{const {error}=await db.rpc('add_library_withdrawal',{p_amount:Number(amount.toFixed(2)),p_purpose:purpose,p_withdrawn_by:withdrawnBy});if(error)throw error;clearWithdrawalForm();await refreshAll();alert('تم تسجيل السحب')}catch(e){alert('تعذر تسجيل السحب: '+(e.message||e))}}
+function chooseWithdrawTerm(term){withdrawTerm=term===1?1:2;clearWithdrawalForm();renderWithdrawals()}
+function renderWithdrawals(){const paid=paidTotal(withdrawTerm);const total=withdrawnTotal(withdrawTerm);const returned=returnedBalanceTotal(withdrawTerm);const balance=cashBalance(withdrawTerm);const rows=termWithdrawals(withdrawTerm);for(const n of [1,2])el('withdrawTerm'+n).setAttribute('aria-pressed',String(n===withdrawTerm));el('withdrawForm').hidden=withdrawTerm===1;el('withdrawTermNote').textContent=withdrawTerm===1?'الأرشيف: كل السحب المسجل قبل الفصل محفوظ هنا. الرصيد حسابي ولا يتم نقله للترم الثاني.':'مدفوعات الترم الثاني كاملة، والسحب الجديد مستقل من تاريخ الفصل (٢ يناير ٢٠٢٧).';if(el('withdrawPaid'))el('withdrawPaid').textContent=money(paid);if(el('withdrawTotal'))el('withdrawTotal').textContent=money(total);if(el('withdrawReturned'))el('withdrawReturned').textContent=money(returned);if(el('withdrawBalance')){el('withdrawBalance').textContent=money(balance);el('withdrawBalance').className=balance<0?'negative':''}const box=el('withdrawalsTable');if(!box)return;if(!rows.length){box.innerHTML='<p class="muted">لا توجد عمليات سحب حتى الآن.</p>';return}box.innerHTML='<table><thead><tr><th>التاريخ</th><th>المبلغ</th><th>الغرض</th><th>تم بواسطة</th></tr></thead><tbody>'+rows.map(w=>'<tr><td>'+new Date(w.created_at).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})+'</td><td><b>'+money(w.amount)+'</b></td><td>'+esc(w.purpose)+'</td><td>'+esc(w.withdrawn_by)+'</td></tr>').join('')+'</tbody></table>'}
 document.addEventListener('click',e=>{document.querySelectorAll('.suggest').forEach(x=>{if(!x.contains(e.target)&&!x.parentElement.contains(e.target))x.classList.add('hidden')})});
 
 const V2=(()=>{
@@ -3272,18 +3277,18 @@ const V2=(()=>{
  const getOrder=id=>orders.find(o=>o.id===id);
  const lineLeft=i=>Math.max(0,num(i.quantity)-num(i.printed_qty));
  const left=o=>(o.order_items||[]).reduce((s,i)=>s+lineLeft(i),0);
- const active=o=>!isOrderFullyDelivered(o)&&(o.order_items||[]).length;
+ const active=o=>!archivedOrder(o)&&!isOrderFullyDelivered(o)&&(o.order_items||[]).length;
  const late=o=>!!o.production_due&&o.production_due<cairoDate()&&active(o)&&left(o)>0;
  const machineName=id=>production.machines.find(m=>m.id===id)?.name||'بدون ماكينة';
  function renderDashboard(){
-  const today=cairoDate(),todays=orders.filter(o=>dateKey(o.created_at)===today),month=today.slice(0,7);
+  const today=cairoDate(),current=termOrders(2),todays=current.filter(o=>dateKey(o.created_at)===today),month=today.slice(0,7);
   const sums=todays.reduce((a,o)=>{let f=orderFinancials(o);a.total+=f.orderValue;a.paid+=f.netPaid;return a},{total:0,paid:0});
-  const open=orders.filter(active),ready=open.filter(o=>!left(o)),printing=open.filter(o=>left(o)>0);
-  const due=orders.reduce((s,o)=>s+orderFinancials(o).due,0);
+  const open=current.filter(active),ready=open.filter(o=>!left(o)),printing=open.filter(o=>left(o)>0);
+  const due=current.reduce((s,o)=>s+orderFinancials(o).due,0);
   el('v2TodayDate').textContent=today;
   el('v2TodayStats').innerHTML=stat('طلبات اليوم',todays.length,'بحسب تاريخ الإنشاء')+stat('قيمة طلبات اليوم',currency(sums.total))+stat('في انتظار الطباعة',printing.length,'طلبات مفتوحة','attention')+stat('جاهز للاستلام',ready.length,'لم يُسلّم بالكامل','good')+stat('مستحق على المُسلّم',currency(due),'جميع الطلبات');
   const days=Array.from({length:7},(_,i)=>dayAgo(6-i));
-  const values=days.map(d=>orders.filter(o=>dateKey(o.created_at)===d).reduce((s,o)=>s+orderFinancials(o).orderValue,0));
+  const values=days.map(d=>current.filter(o=>dateKey(o.created_at)===d).reduce((s,o)=>s+orderFinancials(o).orderValue,0));
   const high=Math.max(1,...values);
   el('v2Chart').innerHTML=days.map((d,i)=>'<div class="v2-chart-row"><bdi>'+d.slice(5)+'</bdi><div class="v2-chart-track"><div class="v2-chart-bar" style="width:'+Math.min(100,100*values[i]/high)+'%"></div></div><bdi>'+currency(values[i])+'</bdi></div>').join('');
  }
@@ -3297,7 +3302,7 @@ const V2=(()=>{
   return pool.filter(b=>Number(b.term||2)===term).map(b=>{const demand14=demand.get(b.id)||0,missing=need.get(b.id)||0,forecast=Math.ceil(demand14/2);return {b,demand14,missing,forecast,proposal:b.awaiting_price?0:missing+Math.max(0,forecast-num(b.stock))}});
  }
  function renderStock(){
-  let rows=stockRows(books,orders,Number(el('smartTerm').value||2)),all=rows.slice();
+  let rows=stockRows(books,termOrders(2),Number(el('smartTerm').value||2)),all=rows.slice();
   const q=searchNormalize(el('smartQuery').value),f=el('smartFilter').value;
   rows=rows.filter(r=>(!q||searchNormalize(r.b.name).includes(q))&&(f==='need'?r.proposal>0:f==='top'?r.demand14>0:true));
   rows.sort((a,b)=>(f==='top'?b.demand14-a.demand14:b.proposal-a.proposal)||a.b.name.localeCompare(b.b.name,'ar'));
@@ -3345,18 +3350,20 @@ const V2=(()=>{
   for(const w of expenses){if(['operating','salary','other'].includes(w.expense_kind))expense+=num(w.amount);else if(!w.expense_kind||w.expense_kind==='unknown')unclassified+=num(w.amount)}
   return {revenue,realValue,realCost,estimateValue,estimateCost,unknown,unconfirmed,unclassified,expense,delivered,gross:realValue-realCost,net:realValue-realCost-expense,complete:unconfirmed===0&&unclassified===0};
  }
- function period(){return [el('finFrom').value||cairoDate().slice(0,7)+'-01',el('finTo').value||cairoDate()]}
+ function financeTerm(){return Number(el('finTerm').value)===1?1:2}
+ function period(){const term=financeTerm(),today=cairoDate(),dates=[...termOrders(term),...termWithdrawals(term)].map(x=>dateKey(x.created_at)).filter(d=>d<=today).sort();const first=dates[0]||today;return [el('finFrom').value||(first<dayAgo(366)?dayAgo(366):first),el('finTo').value||today]}
+ function chooseFinanceTerm(){el('finFrom').value='';el('finTo').value='';finance=null;for(const id of ['finMetrics','finMethods','finOrders','finExpenses'])el(id).innerHTML='';void load('financeV2')}
  function renderFinance(){
   if(!finance)return;
-  let [from,to]=period();let oo=orders.filter(o=>{let d=dateKey(o.created_at);return d>=from&&d<=to}),ww=withdrawals.filter(w=>{let d=dateKey(w.created_at);return d>=from&&d<=to});
+  let [from,to]=period(),term=financeTerm();let oo=termOrders(term).filter(o=>{let d=dateKey(o.created_at);return d>=from&&d<=to}),ww=termWithdrawals(term).filter(w=>{let d=dateKey(w.created_at);return d>=from&&d<=to});
   const f=financeSummary(oo,finance.costs||[],ww),p=(finance.payments||[]).reduce((s,v)=>s+num(v.amount),0);
   el('finMetrics').innerHTML=stat('قيمة الطلبات',currency(f.revenue),'جميع الحالات')+stat('الدفعات المسجلة',currency(p),'حسب تاريخ الدفع')+stat('هامش الطلبات بتكلفة فعلية',currency(f.gross),'من '+currency(f.realValue)+' مبيعات مسلّمة','good')+stat('مصروفات تشغيل وراتب',currency(f.expense))+stat('هامش الطلبات بالتكلفة المقدّرة',currency(f.estimateValue-f.estimateCost),'غير مؤكد')+stat('نتيجة الفترة المسجلة',f.complete?currency(f.net):'غير مكتملة',f.complete?'هامش المسلّم ناقص المصروفات المصنفة':'يلزم تأكيد التكلفة والتصنيف','attention');
-  el('finWarning').textContent='طلبات مسلّمة من غير تكلفة فعلية: '+f.unconfirmed+' (منها '+f.unknown+' غير مسعّرة). سحب غير مصنف: '+currency(f.unclassified)+'. تالف مسجل: '+num(finance.waste)+' ورقة. الاستحقاقات غير المسددة والتكاليف غير المسجلة لا تدخل في صافي الفترة.';
+  el('finWarning').textContent='طلبات مسلّمة من غير تكلفة فعلية: '+f.unconfirmed+' (منها '+f.unknown+' غير مسعّرة). سحب غير مصنف: '+currency(f.unclassified)+'. تالف مرتبط بالطلبات: '+num(finance.waste)+' ورقة. الاستحقاقات غير المسددة والتكاليف غير المسجلة لا تدخل في صافي الفترة.';
   const pmap=new Map((finance.payments||[]).map(x=>[x.method,num(x.amount)])),rmap=new Map((finance.refunds||[]).map(x=>[x.method,num(x.amount)]));
   el('finMethods').innerHTML=table(['طريقة الدفع','دفعات','مردود مصنف','الصافي المسجل'],Object.keys(methodNames).map(k=>[methodNames[k],currency(pmap.get(k)||0),currency(rmap.get(k)||0),currency((pmap.get(k)||0)-(rmap.get(k)||0))]));
   const costs=new Map((finance.costs||[]).map(c=>[c.id,c]));
-  el('finOrders').innerHTML=table(['الطلب','القيمة','الحالة','التكلفة','الهامش',''],oo.sort((a,b)=>Number(b.order_no)-Number(a.order_no)).map(o=>{let c=costs.get(o.id),f=orderFinancials(o);return ['#'+esc(o.order_no)+'<small>'+esc(o.customer_name)+'</small>',currency(f.orderValue),isOrderFullyDelivered(o)?'مسلّم':'مفتوح',c?currency(c.amount)+'<small>'+(c.kind==='actual'?'فعلية':'تقديرية')+'</small>':'غير مسجلة',c?currency(f.orderValue-num(c.amount)):'—',button('تأكيد التكلفة','setOrderCost',o.id)]}));
-  el('finExpenses').innerHTML=table(['التاريخ','الغرض','المبلغ','التصنيف'],ww.map(w=>[esc(dateKey(w.created_at)),esc(w.purpose),currency(w.amount),'<select aria-label="تصنيف السحب" data-id="'+safeId(w.id)+'" onchange="V2.expense(this.dataset.id,this.value)">'+Object.keys(expenseNames).map(k=>opt(k,expenseNames[k],w.expense_kind||'unknown')).join('')+'</select>']));
+  el('finOrders').innerHTML=table(['الطلب','القيمة','الحالة','التكلفة','الهامش',''],oo.sort((a,b)=>Number(b.order_no)-Number(a.order_no)).map(o=>{let c=costs.get(o.id),f=orderFinancials(o);return ['#'+esc(o.order_no)+'<small>'+esc(o.customer_name)+'</small>',currency(f.orderValue),archivedOrder(o)?(isOrderFullyDelivered(o)?'مؤرشف · مسلّم':'مؤرشف · غير مكتمل'):isOrderFullyDelivered(o)?'مسلّم':'مفتوح',c?currency(c.amount)+'<small>'+(c.kind==='actual'?'فعلية':'تقديرية')+'</small>':'غير مسجلة',c?currency(f.orderValue-num(c.amount)):'—',archivedOrder(o)?'عرض فقط':button('تأكيد التكلفة','setOrderCost',o.id)]}));
+  el('finExpenses').innerHTML=table(['التاريخ','الغرض','المبلغ','التصنيف'],ww.map(w=>[esc(dateKey(w.created_at)),esc(w.purpose),currency(w.amount),term===1?esc(expenseNames[w.expense_kind]||expenseNames.unknown):'<select aria-label="تصنيف السحب" data-id="'+safeId(w.id)+'" onchange="V2.expense(this.dataset.id,this.value)">'+Object.keys(expenseNames).map(k=>opt(k,expenseNames[k],w.expense_kind||'unknown')).join('')+'</select>']));
  }
  function renderCosts(){
   const q=searchNormalize(el('costQuery').value),costs=new Map(settings.book_cost.map(b=>[b.book_id,b.amount]));
@@ -3396,7 +3403,7 @@ const V2=(()=>{
   try{
    if(page==='financeV2'){
     const [from,to]=period();el('finFrom').value=from;el('finTo').value=to;
-    const [f,s]=await Promise.all([req('admin_v2_finance',{from,to}),req('admin_v2_settings')]);if(id!==loadId||rev!==epoch||!f?.costs||!s?.rates)return;finance=f;settings=s;renderFinance();renderRates();
+    const [f,s]=await Promise.all([req('admin_v2_finance',{from,to,term:financeTerm()}),req('admin_v2_settings')]);if(id!==loadId||rev!==epoch||!f?.costs||!s?.rates)return;finance=f;settings=s;renderFinance();renderRates();
    }else if(page==='adminV2'){
     const [s,b]=await Promise.all([req('admin_v2_settings'),req('admin_v2_backups')]);if(id!==loadId||rev!==epoch||!s?.rates||!Array.isArray(b))return;settings=s;renderStaff();renderBackups(b);await audit(true);
    }else if(page==='subscriptions'){const d=await req('admin_v2_clients');if(id!==loadId||rev!==epoch||!Array.isArray(d))return;clients=d;renderClients()}
@@ -3421,6 +3428,7 @@ const V2=(()=>{
     const b=books.find(b=>b.id===i.book_id&&Number(b.term)===a.term&&b.name===i.name);
     return {book_id:b?.id||null,name:i.name,qty:i.qty,wire_binding:i.wire_binding===true,supplement:i.supplement===true||i.supplement_large===true,supplement_large:i.supplement_large===true};
    });
+   if(a.term!==2)throw Error('مسودات الترم الأول مؤرشفة ولا تُسجّل من جديد');
    if(!confirm('فتح المسودة كطلب جديد واستبدال البيانات الحالية؟ راجع الطلبات المسجلة قبل الحفظ لتجنب التكرار. المدفوع لن يُستورد.'))return;
    newOrder();orderTerm=a.term;updateOrderTermUI();el('customer').value=a.customer;el('orderPhone').value=a.phone;lines=items;renderLines();
    alert('تم فتح المسودة. راجع الأسعار والكميات وبيانات الدفع قبل تسجيل الطلب.');
@@ -3433,7 +3441,7 @@ const V2=(()=>{
   win.document.close();win.focus();win.print();
  }
  function askMethod(){let a=prompt('طريقة الدفع: 1 كاش، 2 فودافون كاش، 3 إنستا باي، 4 أخرى، 0 غير مصنف','1');if(a===null)return null;a=PrintDesk.digits(a.trim());let v=({'1':'cash','2':'vodafone','3':'instapay','4':'other','0':'unknown'})[a];if(!v){alert('اختار رقم طريقة الدفع');return null}return v}
- return {load,open,clear,renderDashboard,renderStock,renderQueue,editQueue,saveQueue,saveWaste,addMachine,openBook,openOrder,stockRows,financeSummary,saveRate,setBookCost,setOrderCost,renderCosts,expense,saveStaff,backup,audit,auditDetail,resetClient,editClient,saveClient,printSalary,askMethod,exportDraft,importDraft};
+ return {load,open,clear,chooseFinanceTerm,renderDashboard,renderStock,renderQueue,editQueue,saveQueue,saveWaste,addMachine,openBook,openOrder,stockRows,financeSummary,saveRate,setBookCost,setOrderCost,renderCosts,expense,saveStaff,backup,audit,auditDetail,resetClient,editClient,saveClient,printSalary,askMethod,exportDraft,importDraft};
 })();
 
 const Provider=(()=>{
